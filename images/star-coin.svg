@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+ <linearGradient id="gold" x2=".7" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff2ad"/><stop offset=".43" stop-color="#ffca56"/><stop offset="1" stop-color="#ee841f"/></linearGradient>
+ <linearGradient id="in" x2=".8" y2="1"><stop stop-color="#ffed97"/><stop offset=".47" stop-color="#ffd04d"/><stop offset="1" stop-color="#ff9e23"/></linearGradient>
+ <linearGradient id="star" x2=".35" y2="1"><stop stop-color="#fff8c2"/><stop offset=".45" stop-color="#ffdf63"/><stop offset=".7" stop-color="#ffc226"/><stop offset="1" stop-color="#f39613"/></linearGradient>
+</defs>
+<circle cx="128" cy="128" r="126" fill="#8b420c"/><circle cx="128" cy="128" r="122" fill="url(#gold)"/>
+<circle cx="128" cy="128" r="100" fill="url(#in)" stroke="#d8811b" stroke-width="7"/>
+<path d="M40 142C30 83 72 40 128 34C108 51 81 69 66 92C53 111 46 129 40 142Z" fill="#fff8c4" opacity=".55"/>
+<path d="M128 74Q132 67 136 75L151 105 187 110Q196 111 189 119L163 145 170 181Q172 190 163 185L131 168 99 185Q91 190 92 180L98 145 72 119Q65 112 75 110L111 105Z" fill="#995011" stroke="#995011" stroke-width="11" stroke-linejoin="round" transform="translate(1 3)"/>
+<path d="M128 74Q132 67 136 75L151 105 187 110Q196 111 189 119L163 145 170 181Q172 190 163 185L131 168 99 185Q91 190 92 180L98 145 72 119Q65 112 75 110L111 105Z" fill="url(#star)" stroke="#ffdf77" stroke-width="5" stroke-linejoin="round"/>
+<path d="M128 78L114 110 77 115 102 140 99 171 108 141 132 125 183 115 149 109Z" fill="#fff3a7" opacity=".52"/>
+</svg>
