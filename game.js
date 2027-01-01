@@ -501,15 +501,18 @@ const playerCar = buildCar();
 playerCar.rotation.y = Math.PI; // front faces -z (driving direction)
 roadScene.add(playerCar);
 
-// Swap only the road car's visuals; retain the root used by game logic.
+// Load once and give each scene its own instance of the same visual model.
 let playerModelRequested = false;
 function requestPlayerModel() {
   if (playerModelRequested) return;
   playerModelRequested = true;
-  import('./car-model.js?v=4').then(({ loadPlayerModel }) => loadPlayerModel()).then((model) => {
+  import('./car-model.js?v=5').then(({ loadPlayerModel }) => loadPlayerModel()).then((model) => {
+    const garageModel = model.clone(true);
     playerCar.clear();
     playerCar.userData.wheels = []; // GLB wheels remain static in this version.
     playerCar.add(model);
+    garageCar.clear();
+    garageCar.add(garageModel);
   }).catch((error) => {
     console.warn('Peugeot GLB unavailable; using the original car.', error);
   });
@@ -899,6 +902,7 @@ function renderRunHistory() {
 }
 
 function goGarage() {
+  requestPlayerModel();
   renderRunHistory();
   hideModals();
   setState('garage');

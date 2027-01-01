@@ -31,14 +31,13 @@ export async function loadPlayerModel() {
     }
   });
 
-  new TextureLoader().load(new URL('./images/rear-plate.webp', import.meta.url).href, (map) => {
-    map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 4;
-    const plate = new Mesh(new PlaneGeometry(.39 / scale, .082 / scale), new MeshBasicMaterial({ map }));
-    plate.name = 'Iranian rear plate';
-    plate.rotation.y = Math.PI;
-    plate.position.copy(new Vector3(0, .79, -1.864).sub(scene.position).divideScalar(scale));
-    scene.add(plate);
-  });
+  const map = new TextureLoader().load(new URL('./images/rear-plate.webp', import.meta.url).href);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const plate = new Mesh(new PlaneGeometry(.39 / scale, .082 / scale), new MeshBasicMaterial({ map }));
+  plate.name = 'Iranian rear plate';
+  plate.rotation.y = Math.PI;
+  plate.position.copy(new Vector3(0, .79, -1.864).sub(scene.position).divideScalar(scale));
+  scene.add(plate);
   return scene;
 }
