@@ -28,7 +28,7 @@ const radius=.366;
 const coinGeo=new THREE.CylinderGeometry(radius,radius,.091,40);
 coinGeo.rotateX(Math.PI/2);
 const edge=new THREE.MeshBasicMaterial({color:0xb96b20,toneMapped:false});
-const map=new THREE.TextureLoader().load('./images/star-coin.png',t=>{
+const map=new THREE.TextureLoader().load('./images/arcade/race-coin-face.webp',t=>{
   t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
 });
 const face=new THREE.MeshBasicMaterial({map,color:0xffffff,toneMapped:false});

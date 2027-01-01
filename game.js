@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildCar, WHEEL_DIAMETER } from './car.js';
-import { buildRoad, roadFrame, makeCoin } from './road-art.js?v=mobile-1';
+import { buildRoad, roadFrame, makeCoin } from './road-art.js?v=race-coin-1';
 import { buildTrafficCar } from './traffic-cars.js';
 
 /* ---------------- helpers ---------------- */
@@ -1017,9 +1017,12 @@ $('nitroBtn').addEventListener('click', () => {
   updateHud();
 });
 function updateHud() {
-  const charge = Math.min(NITRO_COST, G.coins - nitroUsed);
-  $('nitroBtn').disabled = nitroTime > 0 || charge < NITRO_COST;
-  $('nitroStatus').textContent = nitroTime > 0 ? `${faNum(Math.ceil(nitroTime))} ثانیه` : charge === NITRO_COST ? 'آماده' : `${faNum(charge)} / ۵۰`;
+  const charge = clamp(G.coins - nitroUsed, 0, NITRO_COST);
+  const button = $('nitroBtn');
+  button.disabled = nitroTime > 0 || charge < NITRO_COST;
+  button.style.setProperty('--nitro-fill', `${100 * (nitroTime > 0 ? nitroTime / 4 : charge / NITRO_COST)}%`);
+  const status = nitroTime > 0 ? 'فعال' : charge === NITRO_COST ? 'آماده' : '';
+  if ($('nitroStatus').textContent !== status) $('nitroStatus').textContent = status;
   const kmh = G.speed * 3.6;
   $('hSpeed').textContent = faNum(Math.round(kmh));
   $('hOdo').textContent = faNum(G.dist.toFixed(2));

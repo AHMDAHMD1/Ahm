@@ -123,13 +123,14 @@
   #garageProgress::-webkit-progress-value { background:linear-gradient(90deg,#b91233,#ff4951); border-radius:99px; }
   #garageProgress::-moz-progress-bar { background:linear-gradient(90deg,#b91233,#ff4951); border-radius:99px; }
   #garagePercent { display:block; margin-bottom:16px; color:#ff7882; font-weight:800; font-variant-numeric:tabular-nums; }
-  #nitroBtn { position:absolute; right:var(--gauge-edge); bottom:var(--gauge-bottom); width:var(--gauge-size); height:var(--gauge-size); z-index:2; pointer-events:auto; touch-action:manipulation; display:grid; place-content:center; justify-items:center; gap:2px; padding:0; border:2px solid #68caff; border-radius:50%; background:radial-gradient(circle at 40% 30%,#244d73,#0c192d 75%); color:white; font:inherit; }
+  #nitroBtn { position:absolute; right:var(--gauge-edge); bottom:var(--gauge-bottom); width:var(--gauge-size); height:var(--gauge-size); z-index:2; pointer-events:auto; touch-action:manipulation; display:grid; justify-items:center; padding:0; border:0; border-radius:50%; background:transparent url('./images/arcade/nitro-gold.webp') center / 100% 100%; color:white; font:inherit; }
   :root { --gauge-size:118px; --gauge-edge:clamp(12px, 2.4vw, 30px); --gauge-bottom:clamp(12px, 2.2vw, 26px); }
   #nitroBtn[hidden] { display:none; }
-  #nitroBtn:disabled { opacity:.72; }
-  #nitroBtn:not(:disabled) { box-shadow:0 0 18px #38acff; cursor:pointer; }
-  #nitroBtn svg { width:36px; height:36px; }
-  #nitroBtn small { font-size:.72rem; }
+  #nitroBtn:not(:disabled) { box-shadow:0 0 14px #ffba49a0; cursor:pointer; }
+  .nitro-ring { position:absolute; inset:10%; border-radius:50%; background:conic-gradient(#ffcb5e var(--nitro-fill, 0%), #d0b07130 0); mask:radial-gradient(farthest-side,transparent calc(100% - 3px), #000 calc(100% - 2px)); }
+  .nitro-cylinder { position:absolute; width:49%; top:17%; left:25%; }
+  #nitroBtn strong { position:absolute; top:53%; font-size:clamp(10px, calc(var(--gauge-size) * .14), 18px); }
+  #nitroBtn small { position:absolute; top:69%; color:#ffe09a; font-size:clamp(9px, calc(var(--gauge-size) * .12), 14px); }
   #garageUI .spec-row[hidden] { display: none; }
   .g-top {
     position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
@@ -229,7 +230,7 @@
   .coin-chip { color: #ffe08a; }
   .coin-ico {
     width: 25px; height: 25px; flex: 0 0 auto;
-    background: url('./images/star-coin.svg') center / contain no-repeat;
+    background: url('./images/arcade/race-coin.webp') center / contain no-repeat;
     filter: drop-shadow(0 0 5px #ffbd4844);
   }
   .coin-progress { width: 52px; height: 5px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; }
@@ -433,8 +434,9 @@
   </div>
   <audio id="gameRadio" preload="none" loop></audio>
   <button id="nitroBtn" type="button" hidden disabled>
-    <svg viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(30 22 22)"><path d="M19 11V5h6v6M17 5h12" fill="none" stroke="#c2edff" stroke-width="2.5" stroke-linecap="round"/><rect x="14" y="10" width="16" height="30" rx="7" fill="#277fb7" stroke="#a6eaff" stroke-width="2"/><path d="m24 17-6 10h5l-1 7 7-11h-5z" fill="white"/></g></svg>
-    <strong lang="en" dir="ltr">Nitro</strong><small id="nitroStatus" dir="ltr">۰ / ۵۰</small>
+    <span class="nitro-ring" aria-hidden="true"></span>
+    <img class="nitro-cylinder" src="./images/arcade/nitro-cylinder.webp" alt="">
+    <strong lang="en" dir="ltr">Nitro</strong><small id="nitroStatus"></small>
   </button>
   <div class="toast-wrap" id="toastWrap"></div>
   <div class="speedo">
@@ -525,6 +527,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js?v=road-restore-1"></script>
+<script type="module" src="./game.js?v=race-coin-nitro-1"></script>
 </body>
 </html>
