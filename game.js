@@ -245,6 +245,8 @@ let lastOrbitInteract = 0;
 garageControls.addEventListener('start', () => { lastOrbitInteract = performance.now(); garageControls.autoRotate = false; });
 garageControls.addEventListener('end', () => { lastOrbitInteract = performance.now(); });
 
+const garageBays = [new THREE.Group(), new THREE.Group()];
+garageScene.add(...garageBays);
 (function buildGarage() {
   // floor
   const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.32, metalness: 0.75 }));
@@ -253,10 +255,13 @@ garageControls.addEventListener('end', () => { lastOrbitInteract = performance.n
   garageScene.add(floor);
 
   // turntable
-  const tt = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.85, 0.06, 72), new THREE.MeshStandardMaterial({ color: 0x1d2129, roughness: 0.3, metalness: 0.85 }));
-  tt.position.y = 0.03; tt.receiveShadow = true; garageScene.add(tt);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.022, 8, 90), new THREE.MeshBasicMaterial({ color: 0xff2b3d }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; garageScene.add(ring);
+  for (const [i, bay] of garageBays.entries()) {
+    const tt = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.85, .06, 72), new THREE.MeshStandardMaterial({ color: i ? 0x293746 : 0x1d2129, roughness: .3, metalness: .75 }));
+    tt.position.y = .03; tt.receiveShadow = true;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.8, .025, 8, 90), new THREE.MeshBasicMaterial({ color: i ? 0x65dbff : 0xff2b3d }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = .07;
+    bay.add(tt, ring);
+  }
   const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.012, 8, 90), new THREE.MeshBasicMaterial({ color: 0x9fb4d6 }));
   ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.02; garageScene.add(ring2);
 
@@ -299,78 +304,42 @@ garageControls.addEventListener('end', () => { lastOrbitInteract = performance.n
 
 const garageCar = buildCar();
 garageCar.position.y = 0.015;
-garageScene.add(garageCar);
+garageBays[0].add(garageCar);
 let garageSelection = 0;
-let shahinGarage, shahinRoad, shahinLoading;
+let shahinRoad;
+let bayTransition = false;
 
 function showGarageSelection() {
   const selected = G.state === 'garage' && garageSelection === 1;
-  garageCar.visible = !selected;
-  if (shahinGarage) shahinGarage.visible = selected;
-  $('garageCarName').textContent = selected ? 'سایپا شاهین' : 'پژو ۲۰۶';
-  $('garageSpecName').textContent = selected ? 'سایپا شاهین' : 'پژو ۲۰۶';
+  garageBays[0].visible = !selected;
+  garageBays[1].visible = selected;
+  garageScene.background.setHex(selected ? 0x132436 : 0x06080c);
+  const title = selected ? 'ماشین حاج قاسم' : 'پژو ۲۰۶';
+  $('garageCarName').textContent = title;
+  $('garageSpecName').textContent = title;
+  $('garageQuote').hidden = !selected;
   $('garageSpecEn').textContent = selected ? 'SAIPA SHAHIN' : 'PEUGEOT 206 · 3 DOOR';
   document.querySelectorAll('[data-peugeot-spec]').forEach(row => { row.hidden = selected; });
 }
 
 async function switchGarageCar() {
-  if (G.state !== 'garage' || shahinLoading) return;
-  if (!shahinGarage) {
-    $('garageLoadStatus').textContent = 'در حال بارگذاری شاهین…';
-    shahinLoading = true;
-    try {
-      const { loadShahin } = await import('./shahin-model.js?v=rear-7');
-      const model = await loadShahin();
-      shahinRoad = model.clone(true);
-      shahinRoad.visible = false;
-      playerCar.add(shahinRoad);
-      shahinGarage = model;
-      shahinGarage.position.y = .015;
-      shahinGarage.visible = false;
-      garageScene.add(shahinGarage);
-      $('garageLoadStatus').textContent = '';
-    } catch (error) {
-      console.warn('Shahin unavailable.', error);
-      $('garageLoadStatus').textContent = 'شاهین بارگذاری نشد؛ دوباره امتحان کن.';
-      return;
-    } finally {
-      shahinLoading = false;
-    }
+  if (G.state !== 'garage' || bayTransition) return;
+  bayTransition = true;
+  const veil = $('garageVeil');
+  veil.classList.add('active');
+  await new Promise(resolve => setTimeout(resolve, 180));
+  if (G.state === 'garage') {
+    garageSelection = 1 - garageSelection;
+    garageControls.target.set(0, .72, 0);
+    garageCam.position.set(4.8, 2.3, garageSelection ? -5.2 : 5.2);
+    showGarageSelection();
   }
-  if (G.state !== 'garage') return;
-  garageSelection = 1 - garageSelection;
-  showGarageSelection();
+  veil.classList.remove('active');
+  await new Promise(resolve => setTimeout(resolve, 180));
+  bayTransition = false;
 }
 
 for (const id of ['garagePrev', 'garageNext']) $(id).addEventListener('click', switchGarageCar);
-function bindGarageSwipe(element) {
-  let start;
-  element.addEventListener('touchstart', e => {
-    start = G.state === 'garage' && e.touches.length === 1
-      ? [e.touches[0].clientX, e.touches[0].clientY] : null;
-  }, { passive: true });
-  element.addEventListener('touchcancel', () => { start = null; });
-  element.addEventListener('touchend', e => {
-    if (!start || e.touches.length) return;
-    const { clientX, clientY } = e.changedTouches[0];
-    const dx = Math.abs(clientX - start[0]);
-    const dy = Math.abs(clientY - start[1]);
-    start = null;
-    if (dx >= 48 && dx > dy * 1.4) switchGarageCar();
-  }, { passive: true });
-  let lastSwitch = -Infinity;
-  element.addEventListener('wheel', e => {
-    if (G.state !== 'garage' || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    const now = performance.now();
-    const idle = now - lastSwitch > 220;
-    lastSwitch = now;
-    if (idle) switchGarageCar();
-  }, { capture: true, passive: false });
-}
-bindGarageSwipe(canvas);
-bindGarageSwipe($('garagePicker'));
 window.addEventListener('keydown', e => {
   if (G.state !== 'garage' || e.repeat || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault();
@@ -578,7 +547,6 @@ playerCar.rotation.y = Math.PI; // front faces -z (driving direction)
 roadScene.add(playerCar);
 
 // Load once and give each scene its own instance of the same visual model.
-let playerModelReady = false;
 const playerModelReadyPromise = import('./car-model.js?v=6')
   .then(({ loadPlayerModel }) => loadPlayerModel())
   .then((model) => {
@@ -590,24 +558,45 @@ const playerModelReadyPromise = import('./car-model.js?v=6')
     garageCar.add(garageModel);
   }).catch((error) => {
     console.warn('Peugeot GLB unavailable; using the original car.', error);
-  }).then(() => { playerModelReady = true; });
+  });
 
-let waitingForPlayerModel = false;
-function deferUntilPlayerModel(action) {
-  if (playerModelReady) return false;
-  if (!waitingForPlayerModel) {
-    waitingForPlayerModel = true;
-    $('carLoading').classList.remove('hidden');
-    $('startScreen').inert = true;
-    playerModelReadyPromise.then(() => {
-      waitingForPlayerModel = false;
-      $('carLoading').classList.add('hidden');
-      $('startScreen').inert = false;
-      action();
-    });
+let garageReady = false;
+let garageLoading = false;
+async function prepareGarage() {
+  if (garageLoading) return;
+  garageLoading = true;
+  hideModals();
+  setState('loading');
+  $('carLoading').classList.remove('hidden');
+  $('loadingRetry').hidden = true;
+  $('loadingLabel').textContent = 'در حال آماده‌سازی گاراژ…';
+  const meter = $('garageProgress');
+  meter.value = 0;
+  const progress = playerModelReadyPromise.then(() => { meter.value = Math.max(meter.value, 20); });
+  try {
+    const { loadShahin } = await import('./shahin-model.js?v=polished-1');
+    const [model] = await Promise.all([loadShahin(event => {
+      if (event.total > 0) meter.value = Math.max(meter.value, Math.min(94, 20 + 74 * event.loaded / event.total));
+    }), progress]);
+    shahinRoad = model.clone(true);
+    shahinRoad.visible = false;
+    playerCar.add(shahinRoad);
+    model.position.y = .015;
+    garageBays[1].add(model);
+    garageReady = true;
+    meter.value = 100;
+    await new Promise(resolve => setTimeout(resolve, 250));
+    $('carLoading').classList.add('hidden');
+    goGarage();
+  } catch (error) {
+    console.warn('Garage unavailable.', error);
+    $('loadingLabel').textContent = 'گاراژ آماده نشد. اتصال اینترنت رو بررسی کن.';
+    $('loadingRetry').hidden = false;
+  } finally {
+    garageLoading = false;
   }
-  return true;
 }
+$('loadingRetry').addEventListener('click', prepareGarage);
 
 /* ---------------- traffic ---------------- */
 const LANES = [-3.15, 0, 3.15];
@@ -994,7 +983,7 @@ function renderRunHistory() {
 }
 
 function goGarage() {
-  if (deferUntilPlayerModel(goGarage)) return;
+  if (!garageReady) { prepareGarage(); return; }
   renderRunHistory();
   hideModals();
   setState('garage');
@@ -1007,7 +996,7 @@ function goGarage() {
   updateHud();
 }
 function startRun() {
-  if (deferUntilPlayerModel(startRun)) return;
+  if (!garageReady || bayTransition) return;
   if (shahinRoad) {
     for (const visual of playerCar.children) {
       visual.visible = visual === shahinRoad ? garageSelection === 1 : garageSelection === 0;

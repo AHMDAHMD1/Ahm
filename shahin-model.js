@@ -1,8 +1,52 @@
-import { Box3, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { Box3, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, Source, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export async function loadShahin() {
-  const { scene } = await new GLTFLoader().loadAsync(new URL('./models/saipa_shahin.glb?v=rear-2', import.meta.url).href);
+function polishPaint(scene) {
+  const maps = new Map();
+  const polished = new Set();
+  const smooth = (lo, hi, x) => { const t = Math.max(0, Math.min(1, (x - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  scene.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      const map = material.map;
+      if (!map?.image || polished.has(material)) continue;
+      polished.add(material);
+      if (!maps.has(map)) {
+        const canvas = document.createElement('canvas');
+        canvas.width = map.image.width;
+        canvas.height = map.image.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(map.image, 0, 0);
+        const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = image.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const low = Math.min(r, g, b), high = Math.max(r, g, b);
+          const mix = smooth(92, 158, low) * (1 - smooth(17, 52, high - low)) * .94;
+          d[i] = r + (242 - r) * mix;
+          d[i + 1] = g + (243 - g) * mix;
+          d[i + 2] = b + (247 - b) * mix;
+        }
+        ctx.putImageData(image, 0, 0);
+        const painted = map.clone();
+        painted.source = new Source(canvas);
+        painted.needsUpdate = true;
+        maps.set(map, painted);
+      }
+      material.map = maps.get(map);
+      material.normalScale?.multiplyScalar(.24);
+      material.roughnessMap = null;
+      material.metalnessMap = null;
+      material.roughness = .29;
+      material.metalness = .12;
+      material.needsUpdate = true;
+    }
+  });
+}
+
+export async function loadShahin(onProgress) {
+  const { scene } = await new GLTFLoader().loadAsync(new URL('./models/saipa_shahin.glb?v=rear-2', import.meta.url).href, onProgress);
+  polishPaint(scene);
   const car = new Group();
   car.name = 'Saipa Shahin';
   scene.rotation.y = Math.PI / 2; // source front (-X) becomes game front (+Z)

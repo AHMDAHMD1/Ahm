@@ -114,8 +114,11 @@
   .garage-picker-row { display: flex; direction: ltr; align-items: center; gap: 12px; padding: 4px; border-radius: 30px; background: #10151de8; }
   #garageCarName { min-width: 110px; }
   #garagePicker button { width: 44px; height: 44px; border: 1px solid #ffffff30; border-radius: 50%; background: #222a36; color: white; font-size: 22px; cursor: pointer; }
-  #garageLoadStatus { font-size: 12px; margin: 5px 0 0; }
-  #garageLoadStatus:empty { display: none; }
+  #garageQuote { font-size: 12px; margin: 6px 0; color: #e2f5ff; text-shadow: 0 1px 4px #000; }
+  #garageVeil { position: fixed; inset: 0; background: #080e18; z-index: 19; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
+  #garageVeil.active { opacity: 1; }
+  #carLoading { background: #080e18; }
+  #garageProgress { display: block; width: 100%; height: 16px; margin: 18px 0; accent-color: #65dbff; }
   #garageUI .spec-row[hidden] { display: none; }
   .g-top {
     position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
@@ -343,7 +346,7 @@
       <b id="garageCarName" aria-live="polite">پژو ۲۰۶</b>
       <button type="button" id="garageNext" aria-label="خودروی بعدی">›</button>
     </div>
-    <p id="garageLoadStatus" role="status"></p>
+    <p id="garageQuote" hidden>کلیدش رو هیچکس نمیتونه بگیره از حاجی !</p>
   </div>
   <div class="g-top">
     <div class="g-brand">
@@ -427,9 +430,13 @@
 <div class="vignette hidden" id="vignette"></div>
 <div class="flash" id="flash"></div>
 
+<div id="garageVeil" aria-hidden="true"></div>
 <div id="carLoading" class="modal hidden">
-  <div class="modal-card" role="status" aria-live="polite">
-    <h2>در حال آماده‌سازی پژو ۲۰۶…</h2>
+  <div class="modal-card">
+    <h2>جاده‌ی خانقشلاق</h2>
+    <p id="loadingLabel" role="status">در حال آماده‌سازی گاراژ…</p>
+    <progress id="garageProgress" max="100" value="0" aria-label="پیشرفت آماده‌سازی گاراژ"></progress>
+    <button id="loadingRetry" type="button" class="btn btn-primary" hidden>تلاش دوباره</button>
   </div>
 </div>
 
@@ -473,6 +480,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js?v=shahin-rear-7"></script>
+<script type="module" src="./game.js?v=garage-bays-1"></script>
 </body>
 </html>
