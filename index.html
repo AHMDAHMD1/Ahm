@@ -271,6 +271,9 @@
   .flash.on { opacity: 1; transition: none; }
   .vignette { position: fixed; inset: 0; z-index: 25; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.32) 100%); }
 
+  .graphics-settings { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin:8px 0 12px; font-size:13px; }
+  .graphics-settings select { font:inherit; color:#fff; background:#222631; border:1px solid #687080; border-radius:8px; padding:6px 8px; }
+  .graphics-settings small { flex-basis:100%; color:#c8cbd3; }
   /* touch: tap screen halves */
   @media (hover: none) and (pointer: coarse) {
     :root { --gauge-size:94px; --gauge-edge:8px; --gauge-bottom:96px; }
@@ -335,7 +338,11 @@
       <label class="field-label" for="playerName">نام راننده</label>
       <div class="name-row">
         <input id="playerName" type="text" maxlength="16" dir="auto" placeholder="نام خودت را بنویس" autocomplete="off" spellcheck="false" />
-        <label style="display:block;font-size:13px;margin:0 0 10px"><input type="checkbox" id="highQuality"> تصویر واضح‌تر (کیفیت بالا)</label>
+        <div class="graphics-settings">
+          <label for="graphicsStart">تنظیمات گرافیک</label>
+          <select id="graphicsStart" data-graphics-mode><option value="auto">خودکار (پیش‌فرض)</option><option value="high">کیفیت بالا</option><option value="low">روان (رزولوشن پایین‌تر)</option></select>
+          <small data-graphics-status></small>
+        </div>
         <button id="btnStart" class="btn btn-primary">شروع بازی <span style="font-size:20px">←</span></button>
       </div>
       <div class="name-hint" id="nameHint"></div>
@@ -466,6 +473,11 @@
       <div><b id="pDist">۰</b><span>کیلومتر</span></div>
       <div><b id="pLevel">۱</b><span>سطح</span></div>
     </div>
+    <div class="graphics-settings">
+      <label for="graphicsPause">تنظیمات گرافیک</label>
+      <select id="graphicsPause" data-graphics-mode><option value="auto">خودکار (پیش‌فرض)</option><option value="high">کیفیت بالا</option><option value="low">روان (رزولوشن پایین‌تر)</option></select>
+      <small data-graphics-status></small>
+    </div>
     <button id="btnResume" class="btn btn-primary">ادامه‌ی رانندگی</button>
     <button id="btnRestart" class="btn btn-ghost">شروع دوباره</button>
     <button id="btnGarage" class="btn btn-ghost">بازگشت به گاراژ</button>
@@ -496,6 +508,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js?v=nitro-3"></script>
+<script type="module" src="./game.js?v=adaptive-1"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildCar, WHEEL_DIAMETER } from './car.js';
-import { buildRoad, roadFrame, makeCoin } from './road-art.js';
+import { buildRoad, roadFrame, makeCoin } from './road-art.js?v=mobile-1';
 import { buildTrafficCar } from './traffic-cars.js';
 
 /* ---------------- helpers ---------------- */
@@ -21,16 +21,65 @@ const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 /* ---------------- renderer ---------------- */
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const graphicsKey = 'p206_graphics_mode';
+const graphicsControls = document.querySelectorAll('[data-graphics-mode]');
+const graphicsStatus = document.querySelectorAll('[data-graphics-status]');
+const graphicsLabels = ['روان', 'متعادل', 'کیفیت بالا'];
+let graphicsMode = 'auto';
+try {
+  const saved = localStorage.getItem(graphicsKey);
+  if (saved === 'high' || saved === 'low') graphicsMode = saved;
+} catch {}
+const initialTier = ((navigator.deviceMemory || Infinity) <= 2 ||
+  (navigator.hardwareConcurrency || Infinity) <= 2) ? 0 : 1;
+let autoTier = initialTier;
+let sampleMs = 0, sampleFrames = 0, fastWindows = 0, slowWindows = 0;
+let nextUpgrade = 0;
+function resetGraphicsSample() {
+  sampleMs = sampleFrames = fastWindows = slowWindows = 0;
+}
 function resizeRenderer() {
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
   const nativeRatio = window.devicePixelRatio || 1;
-  const normalRatio = Math.min(nativeRatio, 2);
-  const highRatio = Math.min(Math.max(nativeRatio, normalRatio * 1.35), 2.5, Math.sqrt(2560 * 1440 / (w * h)));
-  renderer.setDrawingBufferSize(w, h, $('highQuality').checked ? Math.max(normalRatio, highRatio) : normalRatio);
+  const tier = graphicsMode === 'auto' ? autoTier : graphicsMode === 'high' ? 2 : 0;
+  const ratios = [Math.min(nativeRatio, 1), Math.min(nativeRatio, 1.5), Math.min(Math.max(nativeRatio, 1.35), 2.5)];
+  const pixelBudgets = [1280 * 720, 1920 * 1080, 2560 * 1440];
+  renderer.shadowMap.enabled = tier === 2;
+  renderer.setDrawingBufferSize(w, h, Math.min(ratios[tier], Math.sqrt(pixelBudgets[tier] / (w * h))));
+  for (const status of graphicsStatus) status.textContent = graphicsMode === 'auto' ? `کیفیت فعلی: ${graphicsLabels[tier]}` : '';
+}
+function sampleGraphics(frameMs, playing, now) {
+  if (graphicsMode !== 'auto' || !playing || document.hidden || frameMs > 500) {
+    resetGraphicsSample();
+    return;
+  }
+  sampleMs += frameMs;
+  sampleFrames++;
+  if (sampleMs < 2000) return;
+  const fps = 1000 * sampleFrames / sampleMs;
+  sampleMs = sampleFrames = 0;
+  slowWindows = fps < 45 ? slowWindows + 1 : 0;
+  fastWindows = fps >= 55 && now >= nextUpgrade ? fastWindows + 1 : 0;
+  if (slowWindows >= 2 && autoTier > 0) {
+    autoTier--;
+    nextUpgrade = now + 30000;
+  } else if (fastWindows >= 3 && autoTier < 2) {
+    autoTier++;
+  } else return;
+  resetGraphicsSample();
+  resizeRenderer();
+}
+for (const control of graphicsControls) {
+  control.value = graphicsMode;
+  control.addEventListener('change', () => {
+    graphicsMode = control.value;
+    for (const other of graphicsControls) other.value = graphicsMode;
+    try { localStorage.setItem(graphicsKey, graphicsMode); } catch {}
+    resetGraphicsSample();
+    resizeRenderer();
+  });
 }
 resizeRenderer();
-$('highQuality').addEventListener('change', resizeRenderer);
-renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.02;
@@ -1320,8 +1369,10 @@ function updateGame(dt) {
 let lastFrame = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, Math.max(0.0001, (now - lastFrame) / 1000));
+  const frameMs = now - lastFrame;
+  const dt = Math.min(0.05, Math.max(0.0001, frameMs / 1000));
   lastFrame = now;
+  sampleGraphics(frameMs, G.state === 'playing', now);
 
   if (G.state === 'start' || G.state === 'garage' || G.state === 'loading') {
     if (G.state !== 'loading' && now - lastOrbitInteract > 3000) garageControls.autoRotate = true;
