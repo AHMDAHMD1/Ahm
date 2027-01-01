@@ -339,24 +339,22 @@
     .coin-progress { width: 36px; }
   }
 </style>
+<link rel="stylesheet" href="./arcade-ui.css" />
 </head>
 <body>
 <canvas id="scene"></canvas>
 
 <!-- Loader -->
 <div id="loader">
-  <div class="loader-logo">جاده ی <span>خانقشلاق</span></div>
+  <div class="loader-logo"><img src="./images/arcade/road-loader.webp" width="796" height="167" alt="جاده‌ی خانقشلاق" /></div>
   <div class="loader-bar"><i></i></div>
   <p>در حال آماده‌سازی جاده…</p>
 </div>
 
 <!-- Start screen -->
 <div id="startScreen" class="hidden">
-  <div class="brand-strip"><div class="lion">۲۰۶</div><span>جاده ی خانقشلاق</span></div>
   <div class="start-wrap">
-    <div class="kicker"><i></i> نسخه‌ی سه‌بعدی • سفر بی‌پایان</div>
-    <h1 class="start-title">جاده ی خانقشلاق</h1>
-    <p class="start-sub">سکه‌ها را جمع کن و سطح بگیر؛ <b>هر ۳ تا ۵ کیلومتر</b> حداکثر سرعت بیشتر می‌شود.</p>
+    <h1 class="start-title"><img src="./images/arcade/start-logo.webp" width="1009" height="612" alt="جاده‌ی خانقشلاق" /></h1>
     <div class="start-card">
       <label class="field-label" for="playerName">نام راننده</label>
       <div class="name-row">
@@ -368,13 +366,7 @@
         </div>
         <button id="btnStart" class="btn btn-primary">شروع بازی <span style="font-size:20px">←</span></button>
       </div>
-      <div class="name-hint" id="nameHint"></div>
-      <div class="features">
-        <span class="feature">🚗 گاراژ سه‌بعدی</span>
-        <span class="feature">🪙 جمع‌آوری سکه</span>
-        <span class="feature">⛰ کوه، دشت و کویر</span>
-        <span class="feature">🚦 ترافیک و موانع</span>
-      </div>
+      <div class="name-hint" id="nameHint" aria-live="polite"></div>
     </div>
   </div>
 </div>
@@ -390,10 +382,7 @@
     <p id="garageQuote" hidden>کلیدش رو هیچکس نمیتونه بگیره از حاجی !</p>
   </div>
   <div class="g-top">
-    <div class="g-brand">
-      <span class="dot"></span>
-      <div><h2>گاراژ خودروها</h2><small>نمایش سه‌بعدی خودرو</small></div>
-    </div>
+    <h2 class="g-brand"><img src="./images/arcade/garage-title.webp" width="901" height="143" alt="گاراژ خودروها" /></h2>
     <div class="g-player"><span class="avatar" id="gAvatar">ر</span><b id="gName">راننده</b><span style="color:#7f8999;font-size:12px">خوش آمدی!</span></div>
   </div>
   <div class="spec-card">
@@ -484,7 +473,7 @@
 <div id="garageVeil" aria-hidden="true"></div>
 <div id="carLoading" class="modal hidden">
   <div class="modal-card">
-    <h2>جاده‌ی خانقشلاق</h2>
+    <h2><img src="./images/arcade/garage-loader.webp" width="558" height="261" alt="جاده‌ی خانقشلاق" /></h2>
     <p id="loadingLabel" role="status">در حال آماده‌سازی گاراژ…</p>
     <progress id="garageProgress" max="100" value="0" aria-label="پیشرفت آماده‌سازی گاراژ"></progress>
     <output id="garagePercent" dir="ltr">۰٪</output>

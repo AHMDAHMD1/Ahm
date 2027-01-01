@@ -1,0 +1,77 @@
+:root {
+  --arcade-gold: #c68d44;
+  --arcade-cream: #fff0cc;
+  --arcade-panel: linear-gradient(160deg, #23201c, #100e0d 68%, #1b1612);
+  --arcade-red: linear-gradient(180deg, #ff4140, #e51020 18%, #a70710 76%, #730409);
+}
+#startScreen {
+  display: block; overflow: auto; overscroll-behavior: contain;
+  padding: clamp(12px, 3vw, 28px);
+  background: url('./images/arcade/start-road.webp') center bottom / min(100%, 880px) auto no-repeat,
+    radial-gradient(ellipse at 50% 32%, #2a1211, #080809 65%);
+}
+.start-wrap { width: min(100%, 520px); min-height: 100%; margin: auto; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.start-title { background: none; filter: none; }
+.start-title img { display: block; width: auto; height: auto; max-width: 100%; max-height: 42vh; margin: auto; }
+.start-card, #carLoading .modal-card, #garageUI .run-history,
+#garageUI .g-player, #garageUI .garage-picker-row, #garageUI #btnBack {
+  color: var(--arcade-cream); background: var(--arcade-panel); border: 1px solid var(--arcade-gold);
+  box-shadow: inset 0 0 0 1px #ffdc9e24, 0 8px 22px #0008;
+}
+.start-card { padding: clamp(14px, 4vw, 25px); }
+#startScreen .name-row { display: grid; gap: 12px; }
+#startScreen .field-label { color: var(--arcade-cream); font-weight: 800; }
+#startScreen #playerName, #startScreen select, #garagePicker button {
+  background: linear-gradient(#fff2d4, #f6d99e); border: 2px solid #b4111a;
+  color: #251510; box-shadow: inset 0 1px 3px #8f4a3555, 0 3px 8px #0007;
+}
+#startScreen #playerName { width: 100%; height: 49px; }
+#startScreen #playerName::placeholder { color: #65574b; }
+#startScreen .graphics-settings { margin: 0; color: var(--arcade-cream); }
+#startScreen select { max-width: 100%; }
+#startScreen #nameHint:empty { display: none; }
+#btnStart, #btnDrive, #loadingRetry {
+  position: relative; isolation: isolate; overflow: hidden;
+  border: 3px solid #f2c773; border-radius: 16px;
+  background: var(--arcade-red);
+  box-shadow: inset 0 0 0 1px #723f1b, inset 0 3px 4px #ffe0a266, 0 6px 16px #000a;
+}
+#btnStart, #btnDrive { padding-inline: 46px; }
+#btnStart::before, #btnDrive::before {
+  content: ''; position: absolute; inset: 0 0 0 auto; width: 46px; z-index: -1;
+  background: url('./images/arcade/race-flag.webp') center / cover;
+  -webkit-mask-image: linear-gradient(to left, #000 70%, transparent);
+  mask-image: linear-gradient(to left, #000 70%, transparent);
+}
+#btnStart:focus-visible, #btnDrive:focus-visible, #loadingRetry:focus-visible, #garageUI button:focus-visible,
+#startScreen :is(input,select):focus-visible { outline: 2px solid #fff3b5; outline-offset: 2px; }
+#loader { background: radial-gradient(ellipse at center, #430d0b, #090809 58%); gap: 16px; }
+.loader-logo img { display: block; width: min(84vw, 520px); height: auto; }
+.loader-bar, #garageProgress { height: 16px; background: #180f0e; border: 1px solid var(--arcade-gold); border-radius: 99px; }
+.loader-bar { direction: ltr; width: min(80vw, 500px); }
+.loader-bar i, #garageProgress::-webkit-progress-value { background: var(--arcade-red); }
+#garageProgress::-webkit-progress-bar { background: #180f0e; }
+#garageProgress::-moz-progress-bar { background: var(--arcade-red); }
+#loader p, #carLoading .modal-card p { color: var(--arcade-cream); }
+#carLoading { background: radial-gradient(ellipse at center, #22140e, #080809 65%); overflow: auto; }
+#carLoading .modal-card { margin-block: auto; }
+#carLoading h2 img { display: block; width: min(100%, 290px); height: auto; max-height: 30vh; object-fit: contain; margin: auto; }
+#loadingRetry[hidden] { display: none; }
+#garageUI .g-top { flex-direction: column; align-items: stretch; gap: 4px; padding-block: 6px; pointer-events: none; }
+#garageUI .g-brand { margin: 0; justify-content: center; }
+#garageUI .g-brand img { display: block; width: min(90%, 450px); height: auto; max-height: 10vh; object-fit: contain; }
+#garageUI .g-player { align-self: flex-end; padding-block: 3px; }
+#garageUI .g-player > span:last-child, #lastRunSummary { color: var(--arcade-cream) !important; }
+#garagePicker { top: max(21%, 108px); }
+#garageUI .g-bottom { background: linear-gradient(0deg, #130906ed, transparent); }
+@media (max-width: 700px) and (orientation: portrait) {
+  #garageUI .g-bottom { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 14px max(12px, env(safe-area-inset-bottom)); }
+  #garageUI .g-actions { display: grid; gap: 8px; }
+  #garageUI .g-actions .btn { width: 100%; height: clamp(38px, 6vh, 54px); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #garagePicker { top: 12px; z-index: 1; }
+  #garageUI .g-brand { justify-content: flex-start; }
+  #garageUI .g-brand img { width: min(28vw, 270px); }
+}
+@media (prefers-reduced-motion: reduce) { .loader-bar i { animation: none; } }
