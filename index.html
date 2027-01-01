@@ -288,7 +288,7 @@
     .g-actions { flex-direction: column; align-items: stretch; }
     .g-bottom .g-hint { display: none; }
     .chip { height: 38px; padding: 0 10px; font-size: 12px; }
-    .chip small { display: none; }
+    .coin-chip small { display: none; }
     .coin-progress { width: 36px; }
   }
 </style>
@@ -314,6 +314,7 @@
       <label class="field-label" for="playerName">نام راننده</label>
       <div class="name-row">
         <input id="playerName" type="text" maxlength="16" dir="auto" placeholder="نام خودت را بنویس" autocomplete="off" spellcheck="false" />
+        <label style="display:block;font-size:13px;margin:0 0 10px"><input type="checkbox" id="highQuality"> تصویر واضح‌تر (کیفیت بالا)</label>
         <button id="btnStart" class="btn btn-primary">شروع بازی <span style="font-size:20px">←</span></button>
       </div>
       <div class="name-hint" id="nameHint"></div>
@@ -374,7 +375,7 @@
     </div>
     <div class="hud-group">
       <div class="chip speed-chip">سطح <b id="hLevel" style="margin-inline-start:4px">۱</b></div>
-      <div class="chip" style="gap:6px"><span id="hDist">۰٫۰</span><small>کیلومتر</small></div>
+      <div class="chip" style="gap:6px"><small>مسافت طی شده</small><span id="hDist">۰٫۰</span><small>کیلومتر</small></div>
       <div class="chip" id="livesChip" role="img" aria-label="۳ جان"><span>❤</span><span>❤</span><span>❤</span></div>
     </div>
   </div>
@@ -406,19 +407,6 @@
       <div class="unit">کیلومتر بر ساعت</div>
     </div>
     <div class="odo">مسافت <b id="hOdo">۰٫۰۰</b> km</div>
-  </div>
-  <div class="hud-bottom-right">
-    <div class="keys-hint">
-      <span class="key">A</span><span class="key">D</span> فرمان
-      <span style="opacity:.4">|</span>
-      <span class="key">W</span><span class="key">S</span> گاز و ترمز
-      <span style="opacity:.4">|</span>
-      <span class="key">C</span> دوربین
-    </div>
-    <div class="hud-btns">
-      <button class="icon-btn" id="btnMute" title="صدا (M)">🔊</button>
-      <button class="icon-btn" id="btnPause" title="توقف (Esc)">⏸</button>
-    </div>
   </div>
 </div>
 <div class="vignette hidden" id="vignette"></div>
@@ -464,6 +452,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js?v=records-1"></script>
+<script type="module" src="./game.js?v=glb-4"></script>
 </body>
 </html>

@@ -21,8 +21,15 @@ const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 /* ---------------- renderer ---------------- */
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+function resizeRenderer() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const nativeRatio = window.devicePixelRatio || 1;
+  const normalRatio = Math.min(nativeRatio, 2);
+  const highRatio = Math.min(Math.max(nativeRatio, normalRatio * 1.35), 2.5, Math.sqrt(2560 * 1440 / (w * h)));
+  renderer.setDrawingBufferSize(w, h, $('highQuality').checked ? Math.max(normalRatio, highRatio) : normalRatio);
+}
+resizeRenderer();
+$('highQuality').addEventListener('change', resizeRenderer);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -494,6 +501,20 @@ const playerCar = buildCar();
 playerCar.rotation.y = Math.PI; // front faces -z (driving direction)
 roadScene.add(playerCar);
 
+// Swap only the road car's visuals; retain the root used by game logic.
+let playerModelRequested = false;
+function requestPlayerModel() {
+  if (playerModelRequested) return;
+  playerModelRequested = true;
+  import('./car-model.js?v=4').then(({ loadPlayerModel }) => loadPlayerModel()).then((model) => {
+    playerCar.clear();
+    playerCar.userData.wheels = []; // GLB wheels remain static in this version.
+    playerCar.add(model);
+  }).catch((error) => {
+    console.warn('Peugeot GLB unavailable; using the original car.', error);
+  });
+}
+
 /* ---------------- traffic ---------------- */
 const LANES = [-3.15, 0, 3.15];
 const TRAFFIC_COLORS = [0x2f6cdf, 0xf0f0f0, 0x1c1e22, 0xd9d3c4, 0x2a9d6f, 0xe6b13c, 0x9aa1ad, 0x7a2f8f];
@@ -751,7 +772,6 @@ function beep(freq = 880, dur = 0.09, type = 'triangle', vol = 0.07) {
 }
 function toggleMute() {
   audio.on = !audio.on;
-  $('btnMute').textContent = audio.on ? '🔊' : '🔇';
 }
 
 /* ---------------- HUD ---------------- */
@@ -891,6 +911,7 @@ function goGarage() {
   updateHud();
 }
 function startRun() {
+  requestPlayerModel();
   hideModals();
   initAudio();
   G.coins = 0; G.level = 1; G.lives = 3; G.dist = 0; G.speed = 0; G.maxKmh = 240;
@@ -1154,7 +1175,7 @@ function frame(now) {
 /* ---------------- resize ---------------- */
 window.addEventListener('resize', () => {
   const w = window.innerWidth, h = window.innerHeight;
-  renderer.setSize(w, h);
+  resizeRenderer();
   garageCam.aspect = w / h; garageCam.updateProjectionMatrix();
   roadCam.aspect = w / h; roadCam.updateProjectionMatrix();
 });
@@ -1179,8 +1200,6 @@ $('playerName').addEventListener('input', () => { $('nameHint').textContent = ''
 
 $('btnDrive').addEventListener('click', startRun);
 $('btnBack').addEventListener('click', goStart);
-$('btnPause').addEventListener('click', pauseGame);
-$('btnMute').addEventListener('click', toggleMute);
 $('btnResume').addEventListener('click', resumeGame);
 $('btnRestart').addEventListener('click', startRun);
 $('btnGarage').addEventListener('click', goGarage);
