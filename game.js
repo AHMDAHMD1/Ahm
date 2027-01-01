@@ -842,6 +842,9 @@ function setState(s) {
 }
 
 function goStart() {
+  $('playerName').value = '';
+  $('playerName').dir = 'auto';
+  $('nameHint').textContent = '';
   hideModals();
   setState('start');
   garageControls.target.set(-1.15, 0.78, 0);
@@ -1136,7 +1139,6 @@ $('btnStart').addEventListener('click', () => {
   }
   $('nameHint').textContent = '';
   G.name = name;
-  try { localStorage.setItem('p206_name', name); } catch (err) { /* ignore */ }
   initAudio();
   $('hName').textContent = name;
   $('hAvatar').textContent = name.charAt(0);
@@ -1158,11 +1160,6 @@ $('btnGarage2').addEventListener('click', goGarage);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'playing') pauseGame(); });
 
 /* ---------------- boot ---------------- */
-try {
-  const saved = localStorage.getItem('p206_name');
-  if (saved) $('playerName').value = saved;
-} catch (err) { /* ignore */ }
-
 updateHud();
 goStart();
 requestAnimationFrame(frame);
