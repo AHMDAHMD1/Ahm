@@ -1,13 +1,13 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-// Profiles model the LX and the early 131 SE (with side mouldings).
+// Front is +Z. The Pride uses the 111 hatchback rear from the reference.
 // Front is +Z. Glass, pillars, lights and bumpers are actual geometry.
 const specs = {
   samand: { w:.86, end:2.23, axle:1.32, r:.31, belt:.99, roof:1.46, deck:.98, inset:.13,
     glass:[[.72,.91],[.59,.46],[.57,-.64],[.72,-1.19]], lamp:.49, nose:.15, trim:.055 },
   pride: { w:.79, end:1.97, axle:1.17, r:.275, belt:.94, roof:1.42, deck:.94, inset:.105,
-    glass:[[.67,.82],[.57,.44],[.56,-.56],[.67,-1.03]], lamp:.38, nose:.10, trim:.073 },
+    glass:[[.67,.82],[.57,.44],[.58,-1.24],[.69,-1.79]], lamp:.38, nose:.10, trim:.073 },
 };
 const mat=(color,roughness=.45,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 const dark=mat(0x1d1e22,.8), rubber=mat(0x131416,.95), silver=mat(0xbac2c9,.32,.5), plate=mat(0xeeeadd,.65);
@@ -30,7 +30,8 @@ function shell(sections) {
 
 export function buildTrafficCar(kind,color) {
   const d=specs[kind], lx=kind==='samand', g=new T.Group();
-  g.name=lx?'Samand LX':'Pride 131';
+  g.name=lx?'Samand LX':'Pride 111';
+  g.userData.wheels=[];
   const paint=mat(color,.31,.22), {w,end,axle,r,belt,roof,deck,inset}=d;
   function add(geo,m,x=0,y=0,z=0) {const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o;}
   function box(m,x,y,z,a,b,c,r=.025){return add(new RoundedBoxGeometry(a,b,c,1,r),m,x,y,z);}
@@ -76,8 +77,8 @@ export function buildTrafficCar(kind,color) {
   box(paint,0,roof-.058,(zb+zc)/2,(b+c)*.98,.117,zb-zc+.14,.057);
   for(const sign of [-1,1]){
     const z=sign*(end-.045);
-    box(lx?paint:dark,0,.48,z,(w-inset)*2+.13,.23,.24,.078);
-    box(dark,0,.48,z+sign*.116,w*1.40,.042,.022,.01);
+    box(paint,0,.48,z,(w-inset)*2+.13,.26,.25,.078);
+    if(sign===1)box(dark,0,.48,z+.116,w*1.40,.042,.022,.01);
     box(dark,0,.64,z+sign*.10,.44,.13,.043,.019);
     box(plate,0,.64,z+sign*.128,.366,.093,.019,.008);
     box(mat(0x225a9f),-.158,.64,z+sign*.141,.039,.086,.012,.004);
@@ -85,18 +86,47 @@ export function buildTrafficCar(kind,color) {
   box(dark,0,.735,end+.012,lx?.55:.47,.12,.065,.023);
   for(const y of [.70,.734,.768]) box(silver,0,y,end+.048,lx?.48:.39,.009,.013,.004);
   box(silver,0,.747,end+.063,.059,.051,.023,.011);
-  box(silver,0,.83,-end-.027,lx?.067:.047,.039,.018,.008);
+  const rz=-end;
+  function lens(m,points,z=rz-.075) {
+    const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+    const geo=new T.ExtrudeGeometry(shape,{depth:.047,steps:1,bevelEnabled:true,bevelSize:.012,bevelThickness:.011,bevelSegments:2});
+    const o=add(geo,m,0,0,z);return o;
+  }
+  if(lx) {
+    box(paint,0,.91,rz+.035,1.42,.072,.20,.032);
+    box(dark,0,.70,rz-.019,.66,.22,.059,.051);
+  } else {
+    box(dark,0,.769,rz-.013,1.02,.058,.081,.024);
+    box(red,0,1.325,-1.368,.34,.035,.048,.013);
+    box(red,0,.433,rz-.083,.224,.07,.023,.021);
+    const wiper=box(dark,-.15,1.126,-1.617,.021,.303,.026,.010);wiper.rotation.set(-.98,0,-.62);
+  }
+  box(silver,0,.843,rz-.042,lx?.067:.047,.039,.018,.008);
+  box(plate,0,.641,rz-.11,.366,.093,.017,.008);
+  box(mat(0x225a9f),.158,.641,rz-.121,.039,.086,.012,.004);
+  for(const x of [-.10,-.056,-.015,.031,.084]) box(dark,x,.641,rz-.121,.012,.032,.007,.002);
   for(const s of [-1,1]){
     const head=box(white,s*(w-.27),.766,end-.087,d.lamp,d.nose,.17,lx?.044:.022);head.rotation.y=s*.22;
-    const tail=box(red,s*(w-.245),.785,-end+.01,d.lamp,lx?.225:.184,.13,lx?.06:.026);tail.rotation.y=-s*.20;
-    const slot=box(lx?white:amber,s*(w-.25),lx?.761:.806,-end-.056,d.lamp*.77,.046,.018,.013);slot.rotation.y=-s*.16;
-    if(!lx)box(white,s*(w-.36),.753,-end-.054,.089,.043,.024,.008);
+    const points=pts=>pts.map(([x,y])=>[s*x,y]);
+    if(lx){
+      lens(dark,points([[.39,.71],[.45,.855],[.75,.855],[.815,.81],[.81,.708],[.75,.674],[.56,.681]]));
+      lens(red,points([[.41,.787],[.45,.846],[.75,.846],[.795,.803],[.782,.717],[.748,.697],[.713,.763],[.63,.79]]),rz-.094);
+      lens(white,points([[.442,.8],[.464,.818],[.707,.818],[.765,.787],[.755,.766],[.702,.791]]),rz-.105);
+      box(red,s*.66,.442,rz-.081,.23,.039,.036,.016).rotation.y=s*.19;
+    } else {
+      lens(red,points([[.554,.66],[.598,.862],[.71,.905],[.754,.87],[.779,.711],[.746,.666]]));
+      lens(white,points([[.575,.72],[.594,.803],[.745,.823],[.762,.752],[.73,.721]]),rz-.094);
+      for(const [x,m] of [[.626,white],[.711,amber]]) {
+        const l=add(new T.CylinderGeometry(.028,.028,.019,16),m,s*x,.77,rz-.107);l.rotation.x=Math.PI/2;
+      }
+    }
     for(const z of [-axle,axle]){
-      const x=s*(w-.085), tire=add(new T.CylinderGeometry(r,r,.192,20),rubber,x,r,z);tire.rotation.z=Math.PI/2;
-      const rim=add(new T.CylinderGeometry(r*.67,r*.67,.202,18),silver,x,r,z);rim.rotation.z=Math.PI/2;
+      const x=s*(w-.085), hub=new T.Group();hub.position.set(x,r,z);hub.userData.radius=r;g.add(hub);g.userData.wheels.push(hub);
+      const tire=new T.Mesh(new T.CylinderGeometry(r,r,.192,20),rubber);tire.rotation.z=Math.PI/2;
+      const rim=new T.Mesh(new T.CylinderGeometry(r*.67,r*.67,.202,18),silver);rim.rotation.z=Math.PI/2;hub.add(tire,rim);
       for(let i=0;i<(lx?7:4);i++){
         const a=i*2*Math.PI/(lx?7:4);
-        add(new T.SphereGeometry(r*.088,6,4),dark,x+s*.101,r+Math.cos(a)*r*.446,z+Math.sin(a)*r*.446).scale.x=.38;
+        const spoke=new T.Mesh(new T.SphereGeometry(r*.088,6,4),dark);spoke.position.set(s*.103,Math.cos(a)*r*.446,Math.sin(a)*r*.446);spoke.scale.x=.38;hub.add(spoke);
       }
     }
   }

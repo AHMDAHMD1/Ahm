@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildCar, WHEEL_DIAMETER } from './car.js';
-import { buildRoad, makeCoin } from './road-art.js';
+import { buildRoad, roadFrame, makeCoin } from './road-art.js';
 import { buildTrafficCar } from './traffic-cars.js';
 
 /* ---------------- helpers ---------------- */
@@ -45,7 +45,7 @@ function makeTexture(w, h, draw) {
 
 function roadTexture() {
   const t = makeTexture(512, 1024, (ctx, w, h) => {
-    ctx.fillStyle = '#414146'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#474541'; ctx.fillRect(0, 0, w, h);
     for (const center of [.22,.50,.78]) for (const side of [-1,1]) {
       const x=(center+side*.064)*w, g=ctx.createLinearGradient(x-23,0,x+23,0);
       g.addColorStop(0,'#25232800');g.addColorStop(.5,'#25232862');g.addColorStop(1,'#25232800');
@@ -68,7 +68,7 @@ function roadTexture() {
     }
     // hairline cracks
     ctx.lineCap = 'round';
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 3; i++) {
       let x = Math.random() * w, y = Math.random() * h, a = Math.random() * Math.PI * 2;
       ctx.strokeStyle = `rgba(0,0,0,${0.4 + Math.random() * 0.3})`;
       ctx.lineWidth = 1 + Math.random() * 1.6;
@@ -365,7 +365,8 @@ const roadMat = new THREE.MeshStandardMaterial({
 });
 const gravelTex=groundTexture();gravelTex.repeat.set(2,115);
 const gravelMat=new THREE.MeshStandardMaterial({map:gravelTex,color:0x88765d,roughness:1});
-buildRoad(roadScene,ROAD_W,ROAD_LEN,roadMat,gravelMat);
+const bendRoad = buildRoad(roadScene,ROAD_W,ROAD_LEN,roadMat,gravelMat);
+let bend = roadFrame(0);
 
 // ---- ground ----
 const GROUND_SIZE = 1400, GROUND_REPEAT = 120;
@@ -521,11 +522,28 @@ function buildObstacle(kind) {
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.07, 0.62), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 })); base.position.y = 0.035;
     g.add(c, base);
   } else if (kind === 'barrier') {
-    const b = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.85, 0.5, 2, 0.08), new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.85 }));
-    b.position.y = 0.48;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.18, 0.52), new THREE.MeshStandardMaterial({ color: 0xe03a1e, roughness: 0.7 }));
-    stripe.position.y = 0.55;
-    g.add(b, stripe);
+    const dark = new THREE.MeshStandardMaterial({color:0x242426,roughness:.68});
+    const amber = new THREE.MeshStandardMaterial({color:0xffb729,emissive:0xff9000,emissiveIntensity:.27,roughness:.32});
+    const stripes = makeTexture(512, 96, (ctx,w,h) => {
+      ctx.fillStyle='#252527';ctx.fillRect(0,0,w,h);ctx.fillStyle='#ffbd38';
+      for(let x=60;x<w-35;x+=139){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+72,0);ctx.lineTo(x+104,h);ctx.lineTo(x+32,h);ctx.fill();}
+    });
+    const panel = new THREE.MeshStandardMaterial({map:stripes,roughness:.58});
+    const box=(w,h,d,x,y,z,r=.035)=>{const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,r),dark);m.position.set(x,y,z);g.add(m);return m;};
+    for(const x of [-.65,.65]) {
+      for(const side of [-1,1]) box(.17,1.13,.16,x,.55,side*.17).rotation.x=side*.24;
+      box(.24,.09,.24,x,1.115,0).material=amber;
+      const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.116,.116,.095,20),[dark,amber,amber]);
+      lamp.rotation.x=Math.PI/2;lamp.position.set(x,1.26,0);g.add(lamp);
+    }
+    box(1.45,.085,.14,0,.20,0);
+    for(const y of [.42,.87]) {
+      box(1.87,.31,.14,0,y,0,.045);
+      for(const side of [-1,1]) {
+        const f=new THREE.Mesh(new THREE.PlaneGeometry(1.78,.26),panel);
+        f.position.set(0,y,side*.071);if(side<0)f.rotation.y=Math.PI;g.add(f);
+      }
+    }
   } else {
     const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 0), new THREE.MeshStandardMaterial({ color: 0x7c776c, roughness: 1, flatShading: true }));
     r.position.y = 0.55; r.scale.set(1.25, 0.95, 1.1);
@@ -595,47 +613,47 @@ function resetWorld() {
   while (coinSpawnZ > -320) spawnCoinBatch();
   // initial traffic ahead
   for (let i = 0; i < 3; i++) spawnTrafficCar(-140 - i * 85);
-  for (let i = 0; i < 1; i++) spawnObstacle(-200 - i * 110);
+  spawnObstacle(-200, 'barrier');
 }
 
-function spawnTrafficCar(z) {
+function spawnTrafficCar(z = -310 - rand(0, 55)) {
   const c = traffic.find((t) => !t.active);
   if (!c) return;
-  const lane = (Math.random() * 3) | 0;
+  const lanes = LANES.map((_, i) => i).filter(i => !traffic.some(t => t.active && t.lane === i && Math.abs(t.z-z)<64) && !obstacles.some(o => o.active && o.lane === i && Math.abs(o.z-z)<35));
+  if (!lanes.length) return;
+  const lane = pick(lanes);
   c.active = true; c.lane = lane; c.x = LANES[lane];
-  c.z = z !== undefined ? z : -300 - rand(0, 80);
-  c.speed = rand(13.5, 27.5);
+  c.z = z;
+  c.speed = rand(21, 32);
   c.mesh.position.set(c.x, 0, c.z);
   c.mesh.visible = true;
 }
 
-function spawnObstacle(z) {
+function spawnObstacle(z, kind = pick(['barrier', 'cone', 'barrier', 'barrel'])) {
   const o = obstacles.find((t) => !t.active);
   if (!o) return;
   const lane = (Math.random() * 3) | 0;
   o.active = true; o.lane = lane; o.x = LANES[lane] + rand(-0.35, 0.35);
   o.z = z !== undefined ? z : -320 - rand(0, 90);
-  setObstacleKind(o, pick(['barrel', 'cone', 'barrier', 'rock']));
+  setObstacleKind(o, kind);
   o.mesh.position.set(o.x, 0, o.z);
   o.mesh.visible = true;
 }
 
 function spawnCoinBatch() {
   const lane = (Math.random() * 3) | 0;
-  const baseX = LANES[lane] + rand(-0.3, 0.3);
-  const n = 6;
-  const arc = Math.random() < 0.4 ? rand(-1.8, 1.8) : 0;
+  const n = 6, spacing = 3.4;
   for (let i = 0; i < n; i++) {
     const c = coins.find((k) => !k.active);
     if (!c) break;
-    const t = n > 1 ? i / (n - 1) : 0;
     c.active = true;
-    c.x = clamp(baseX + arc * Math.sin(t * Math.PI), -4.0, 4.0);
-    c.z = coinSpawnZ - i * 2.6;
-    c.mesh.position.set(c.x, 1.0, c.z);
+    c.x = LANES[lane];
+    c.z = coinSpawnZ - i * spacing;
+    c.rowIndex = i;
+    c.mesh.position.set(c.x, .86, c.z);
     c.mesh.visible = true;
   }
-  coinSpawnZ -= n * 2.6 + rand(26, 55);
+  coinSpawnZ -= n * spacing + rand(24, 49);
 }
 
 /* ---------------- input ---------------- */
@@ -790,7 +808,8 @@ function updateHud() {
   $('hCoins').textContent = faNum(G.coins);
   $('hLevel').textContent = faNum(G.level);
   $('coinBar').style.width = ((G.coins % 30) / 30 * 100) + '%';
-  $('livesChip').textContent = '❤'.repeat(Math.max(0, G.lives));
+  $('livesChip').setAttribute('aria-label', `${faNum(G.lives)} جان`);
+  Array.from($('livesChip').children).forEach((heart,i) => heart.classList.toggle('lost', i >= G.lives));
   setGauge(kmh);
   $('specSpeed').textContent = faNum(G.maxKmh) + ' km/h';
   $('specCoins').textContent = faNum(G.coins);
@@ -923,6 +942,8 @@ function updateGame(dt) {
 
   const dz = G.speed * dt;
   G.dist += dz / 1000;
+  bend = roadFrame(G.dist * 1000);
+  bendRoad(bend);
   if (G.dist >= G.nextSpeedKm) {
     G.nextSpeedKm += rand(3, 5);
     if (G.maxKmh < 350) {
@@ -956,13 +977,15 @@ function updateGame(dt) {
     s.position.z += dz;
     if (s.position.z > 42) {
       s.position.z -= 38 * 10;
-      s.position.x = s.userData.side * rand(10, 52);
+      s.userData.baseX = s.userData.side * rand(10, 52);
       dressScenery(s, BIOMES[G.biome].key);
     }
+    s.position.x = (s.userData.baseX ??= s.position.x) + bend(s.position.z);
   }
   for (const p of posts) {
     p.position.z += dz;
     if (p.position.z > 42) p.position.z -= 9 * 24;
+    p.position.x = (p.userData.baseX ??= p.position.x) + bend(p.position.z);
   }
 
   // ---- biome ----
@@ -983,23 +1006,14 @@ function updateGame(dt) {
   let activeTraffic = 0;
   for (const c of traffic) {
     if (!c.active) continue;
-    activeTraffic++;
-    c.z += dz + c.speed * dt;
-    c.mesh.position.z = c.z;
-    if (c.z > 45) { c.active = false; c.mesh.visible = false; }
+    c.z += dz - c.speed * dt;
+    c.mesh.position.set(c.x + bend(c.z),0,c.z);
+    c.mesh.rotation.y = Math.PI + Math.atan2(bend(c.z-1)-bend(c.z+1),2) * -1;
+    for (const wheel of c.mesh.userData.wheels) wheel.rotation.x += c.speed * dt / wheel.userData.radius;
+    if (c.z > 45 || c.z < -490) { c.active = false; c.mesh.visible = false; }
+    else activeTraffic++;
   }
-  const targetTraffic = Math.min(3 + G.level, 8);
-  if (activeTraffic < targetTraffic) {
-    // find a clear lane far ahead
-    const lane = (Math.random() * 3) | 0;
-    let clear = true;
-    for (const c of traffic) if (c.active && c.lane === lane && c.z < -190) { clear = false; break; }
-    if (clear) spawnTrafficCar();
-
-    // clear: also avoid spawning on top of obstacles in that lane
-    const last = traffic[traffic.length - 1];
-    if (last.active && last.z > -260) { /* fine */ }
-  }
+  if (activeTraffic < Math.min(3 + G.level, 8)) spawnTrafficCar();
 
   // ---- obstacles ----
   let activeObs = 0;
@@ -1007,7 +1021,8 @@ function updateGame(dt) {
     if (!o.active) continue;
     activeObs++;
     o.z += dz;
-    o.mesh.position.z = o.z;
+    o.mesh.position.set(o.x+bend(o.z),0,o.z);
+    o.mesh.rotation.y = Math.atan2(bend(o.z+1)-bend(o.z-1),2);
     if (o.z > 45) { o.active = false; o.mesh.visible = false; }
   }
   const targetObs = Math.min(1 + Math.floor(G.level / 2), 6);
@@ -1022,12 +1037,14 @@ function updateGame(dt) {
   for (const c of coins) {
     if (!c.active) continue;
     c.z += dz;
+    const first = c.z + c.rowIndex * 3.4;
+    c.mesh.position.x = c.x + lerp(bend(first),bend(first-17),c.rowIndex/5);
     c.mesh.position.z = c.z;
-    c.mesh.rotation.y += dt * 1.85;
-    c.mesh.position.y = .79 + .08 * Math.sin(G.time*3 + c.z*.19);
+    c.mesh.rotation.y = .19*Math.sin(G.time*2.3);
     if (c.z > 30) { c.active = false; c.mesh.visible = false; }
   }
-  if (coinSpawnZ > -290) spawnCoinBatch();
+  coinSpawnZ += dz;
+  while (coinSpawnZ > -325) spawnCoinBatch();
 
   // ---- collisions ----
   if (G.invuln <= 0) {
@@ -1044,7 +1061,7 @@ function updateGame(dt) {
   }
   for (const c of coins) {
     if (!c.active) continue;
-    if (Math.abs(c.z) < 1.7 && Math.abs(c.x - G.x) < 1.05) {
+    if (Math.abs(c.z) < 1.7 && Math.abs(c.mesh.position.x - G.x) < 1.05) {
       c.active = false; c.mesh.visible = false;
       G.coins++;
       beep(1250 + (G.coins % 6) * 90, 0.07, 'triangle', 0.05);
@@ -1093,15 +1110,7 @@ function frame(now) {
     renderer.render(garageScene, garageCam);
   } else {
     if (G.state === 'playing') updateGame(dt);
-    else if (G.state === 'over') {
-      // slow coast to a stop
-      G.speed = Math.max(0, G.speed - 12 * dt);
-      const dz = G.speed * dt;
-      roadTex.offset.y += dz / ROAD_TILE;
-      if (roadNormal) roadNormal.offset.y = roadTex.offset.y;
-      for (const c of traffic) { if (c.active) { c.z += dz; c.mesh.position.z = c.z; } }
-      for (const c of coins) { if (c.active) { c.z += dz; c.mesh.position.z = c.z; c.mesh.rotation.y += dt * 2; } }
-    }
+    else if (G.state === 'over') G.speed = 0;
     renderer.render(roadScene, roadCam);
   }
 
@@ -1164,4 +1173,4 @@ setTimeout(() => {
 }, 500);
 
 // expose for debugging / tests
-window.__game = { G, keys, touch, startRun, goGarage, goStart, traffic, obstacles, coins, playerCar, roadCam, garageCam, garageControls };
+window.__game = { G, keys, touch, startRun, updateGame, goGarage, goStart, traffic, obstacles, coins, playerCar, roadCam, garageCam, garageControls };

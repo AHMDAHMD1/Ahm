@@ -21,7 +21,7 @@ python -m http.server 8000
 ## فایل‌ها
 
 - `car.js`: بدنهٔ منحنی ۲۰۶ سه‌در، شیشه‌ها، چراغ‌ها، سپرها، لاستیک و رینگ؛ یک مدل مشترک برای گاراژ و رانندگی.
-- `road-art.js`: هندسهٔ ثابت جاده و شانه‌ها و مدل سکهٔ دورو.
-- `traffic-cars.js`: مدل‌های سه‌بعدی سمند LX و پراید ۱۳۱. مراجع ظاهری: [سمند LX](https://www.curbsideclassic.com/blog/cc-capsule/cc-capsule-2007-iran-khodro-samand-persian-rugged/) و [پراید ۱۳۱](https://commons.wikimedia.org/wiki/File:Saipa_Pride_131_SE_2013_1392_Tehran_rear.jpg).
+- `road-art.js`: پیچ‌های ثابت در مسیر، شانه‌های جاده و مدل سکهٔ دورو.
+- `traffic-cars.js`: مدل‌های سه‌بعدی سمند LX و پراید ۱۱۱، با الهام از عکس‌های مرجع نمای عقب.
 - `game.js`: گیم‌پلی، ورودی، نور، بافت جاده و محیط.
 - `images/star-coin.svg`: طرح سکهٔ طلایی ستاره‌دار، مشترک بین مدل سه‌بعدی و شمارنده.

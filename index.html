@@ -157,7 +157,18 @@
     position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start;
     padding: 0 clamp(12px, 2.4vw, 28px); gap: 10px;
   }
-  .hud-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hud-group { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; min-width: 0; }
+  .hud-top .chip { white-space: nowrap; }
+  #hName { max-width: clamp(48px, 12vw, 120px); overflow: hidden; text-overflow: ellipsis; }
+  #livesChip { direction: ltr; gap: 3px; color: #ff5a67; }
+  #livesChip .lost { opacity: .24; }
+  @media (max-width: 620px) {
+    .hud-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .hud-top .hud-group { display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr) auto; }
+    .hud-top .hud-group:first-child { grid-template-columns: 1fr; justify-items: start; }
+    .hud-top .hud-group:last-child { justify-self: end; grid-template-columns: auto auto; }
+    #livesChip { grid-column: 1 / -1; justify-self: end; }
+  }
   .chip {
     display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 14px;
     background: rgba(10, 13, 19, .66); border: 1px solid rgba(255,255,255,.11); backdrop-filter: blur(12px);
@@ -351,7 +362,7 @@
     <div class="hud-group">
       <div class="chip speed-chip">سطح <b id="hLevel" style="margin-inline-start:4px">۱</b></div>
       <div class="chip" style="gap:6px"><span id="hDist">۰٫۰</span><small>کیلومتر</small></div>
-      <div class="chip" id="livesChip" style="color:#ff5a67;letter-spacing:2px">❤❤❤</div>
+      <div class="chip" id="livesChip" role="img" aria-label="۳ جان"><span>❤</span><span>❤</span><span>❤</span></div>
     </div>
   </div>
   <div class="toast-wrap" id="toastWrap"></div>
