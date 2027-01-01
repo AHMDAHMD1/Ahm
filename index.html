@@ -110,6 +110,13 @@
   /* ---------- Garage UI ---------- */
   #garageUI { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
   #garageUI > * { pointer-events: auto; }
+  #garagePicker { position: absolute; top: 17%; left: 50%; transform: translateX(-50%); text-align: center; width: max-content; max-width: 90vw; touch-action: pan-y; }
+  .garage-picker-row { display: flex; direction: ltr; align-items: center; gap: 12px; padding: 4px; border-radius: 30px; background: #10151de8; }
+  #garageCarName { min-width: 110px; }
+  #garagePicker button { width: 44px; height: 44px; border: 1px solid #ffffff30; border-radius: 50%; background: #222a36; color: white; font-size: 22px; cursor: pointer; }
+  #garageLoadStatus { font-size: 12px; margin: 5px 0 0; }
+  #garageLoadStatus:empty { display: none; }
+  #garageUI .spec-row[hidden] { display: none; }
   .g-top {
     position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
     padding: 22px clamp(18px, 4vw, 46px);
@@ -330,26 +337,34 @@
 
 <!-- Garage UI -->
 <div id="garageUI" class="hidden">
+  <div id="garagePicker" role="group" aria-label="انتخاب خودرو">
+    <div class="garage-picker-row">
+      <button type="button" id="garagePrev" aria-label="خودروی قبلی">‹</button>
+      <b id="garageCarName" aria-live="polite">پژو ۲۰۶</b>
+      <button type="button" id="garageNext" aria-label="خودروی بعدی">›</button>
+    </div>
+    <p id="garageLoadStatus" role="status"></p>
+  </div>
   <div class="g-top">
     <div class="g-brand">
       <span class="dot"></span>
-      <div><h2>گاراژ ۲۰۶</h2><small>نمایش سه‌بعدی خودرو</small></div>
+      <div><h2>گاراژ خودروها</h2><small>نمایش سه‌بعدی خودرو</small></div>
     </div>
     <div class="g-player"><span class="avatar" id="gAvatar">ر</span><b id="gName">راننده</b><span style="color:#7f8999;font-size:12px">خوش آمدی!</span></div>
   </div>
   <div class="spec-card">
-    <h3>پژو ۲۰۶</h3>
-    <div class="en">PEUGEOT 206 · 3 DOOR</div>
-    <div class="spec-row"><span>رنگ</span><b class="red">قرمز آتشین</b></div>
-    <div class="spec-row"><span>موتور</span><b>۱٫۶ لیتر ۱۶ سوپاپ</b></div>
-    <div class="spec-row"><span>حداکثر سرعت</span><b id="specSpeed">۱۴۰ km/h</b></div>
-    <div class="spec-row"><span>گیربکس</span><b>دستی ۵ سرعته</b></div>
+    <h3 id="garageSpecName">پژو ۲۰۶</h3>
+    <div class="en" id="garageSpecEn">PEUGEOT 206 · 3 DOOR</div>
+    <div class="spec-row" data-peugeot-spec><span>رنگ</span><b class="red">قرمز آتشین</b></div>
+    <div class="spec-row" data-peugeot-spec><span>موتور</span><b>۱٫۶ لیتر ۱۶ سوپاپ</b></div>
+    <div class="spec-row"><span>حداکثر سرعت بازی</span><b id="specSpeed">۱۴۰ km/h</b></div>
+    <div class="spec-row" data-peugeot-spec><span>گیربکس</span><b>دستی ۵ سرعته</b></div>
     <div class="spec-row"><span>سکه‌ها</span><b id="specCoins">۰</b></div>
   </div>
   <div class="g-bottom">
     <div class="g-hint">
-      <span class="mouse"></span> برای چرخش دور ماشین <b>بکشید</b> · با <b>اسکرول</b> زوم کنید<br />
-      نمای سه‌بعدی واقعی از همه‌ی جهات خودرو
+      <span class="mouse"></span> برای تعویض خودرو <b>چپ و راست بکشید یا اسکرول کنید</b><br />
+      کشیدن با ماوس: چرخش نما · اسکرول عمودی: زوم
     </div>
     <div class="run-history">
       <details>
@@ -458,6 +473,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js?v=glb-6"></script>
+<script type="module" src="./game.js?v=shahin-rear-7"></script>
 </body>
 </html>

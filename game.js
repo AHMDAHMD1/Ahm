@@ -300,6 +300,82 @@ garageControls.addEventListener('end', () => { lastOrbitInteract = performance.n
 const garageCar = buildCar();
 garageCar.position.y = 0.015;
 garageScene.add(garageCar);
+let garageSelection = 0;
+let shahinGarage, shahinRoad, shahinLoading;
+
+function showGarageSelection() {
+  const selected = G.state === 'garage' && garageSelection === 1;
+  garageCar.visible = !selected;
+  if (shahinGarage) shahinGarage.visible = selected;
+  $('garageCarName').textContent = selected ? 'سایپا شاهین' : 'پژو ۲۰۶';
+  $('garageSpecName').textContent = selected ? 'سایپا شاهین' : 'پژو ۲۰۶';
+  $('garageSpecEn').textContent = selected ? 'SAIPA SHAHIN' : 'PEUGEOT 206 · 3 DOOR';
+  document.querySelectorAll('[data-peugeot-spec]').forEach(row => { row.hidden = selected; });
+}
+
+async function switchGarageCar() {
+  if (G.state !== 'garage' || shahinLoading) return;
+  if (!shahinGarage) {
+    $('garageLoadStatus').textContent = 'در حال بارگذاری شاهین…';
+    shahinLoading = true;
+    try {
+      const { loadShahin } = await import('./shahin-model.js?v=rear-7');
+      const model = await loadShahin();
+      shahinRoad = model.clone(true);
+      shahinRoad.visible = false;
+      playerCar.add(shahinRoad);
+      shahinGarage = model;
+      shahinGarage.position.y = .015;
+      shahinGarage.visible = false;
+      garageScene.add(shahinGarage);
+      $('garageLoadStatus').textContent = '';
+    } catch (error) {
+      console.warn('Shahin unavailable.', error);
+      $('garageLoadStatus').textContent = 'شاهین بارگذاری نشد؛ دوباره امتحان کن.';
+      return;
+    } finally {
+      shahinLoading = false;
+    }
+  }
+  if (G.state !== 'garage') return;
+  garageSelection = 1 - garageSelection;
+  showGarageSelection();
+}
+
+for (const id of ['garagePrev', 'garageNext']) $(id).addEventListener('click', switchGarageCar);
+function bindGarageSwipe(element) {
+  let start;
+  element.addEventListener('touchstart', e => {
+    start = G.state === 'garage' && e.touches.length === 1
+      ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+  }, { passive: true });
+  element.addEventListener('touchcancel', () => { start = null; });
+  element.addEventListener('touchend', e => {
+    if (!start || e.touches.length) return;
+    const { clientX, clientY } = e.changedTouches[0];
+    const dx = Math.abs(clientX - start[0]);
+    const dy = Math.abs(clientY - start[1]);
+    start = null;
+    if (dx >= 48 && dx > dy * 1.4) switchGarageCar();
+  }, { passive: true });
+  let lastSwitch = -Infinity;
+  element.addEventListener('wheel', e => {
+    if (G.state !== 'garage' || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const now = performance.now();
+    const idle = now - lastSwitch > 220;
+    lastSwitch = now;
+    if (idle) switchGarageCar();
+  }, { capture: true, passive: false });
+}
+bindGarageSwipe(canvas);
+bindGarageSwipe($('garagePicker'));
+window.addEventListener('keydown', e => {
+  if (G.state !== 'garage' || e.repeat || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  switchGarageCar();
+});
 
 /* =====================================================================
    ROAD SCENE
@@ -877,6 +953,7 @@ function setState(s) {
   $('hud').classList.toggle('hidden', !(s === 'playing' || s === 'paused' || s === 'over'));
   $('vignette').classList.toggle('hidden', !(s === 'playing' || s === 'paused' || s === 'over'));
   garageControls.enabled = (s === 'start' || s === 'garage');
+  showGarageSelection();
 }
 
 function goStart() {
@@ -931,6 +1008,11 @@ function goGarage() {
 }
 function startRun() {
   if (deferUntilPlayerModel(startRun)) return;
+  if (shahinRoad) {
+    for (const visual of playerCar.children) {
+      visual.visible = visual === shahinRoad ? garageSelection === 1 : garageSelection === 0;
+    }
+  }
   hideModals();
   initAudio();
   G.coins = 0; G.level = 1; G.lives = 3; G.dist = 0; G.speed = 0; G.maxKmh = 240;
