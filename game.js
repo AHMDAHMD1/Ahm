@@ -854,7 +854,7 @@ function spawnCoinBatch() {
 /* ---------------- input ---------------- */
 function setKey(e, down) {
   const tgt = e.target;
-  if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.isContentEditable)) return;
+  if (tgt && (['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName) || tgt.isContentEditable)) return;
   const k = e.key.toLowerCase();
   let used = true;
   if (k === 'a' || k === 'arrowleft') keys.left = down;
@@ -1050,9 +1050,35 @@ function flashScreen() {
   setTimeout(() => f.classList.remove('on'), 110);
 }
 
+const gameRadio = $('gameRadio');
+const radioButton = $('btnRadio');
+let radioWanted = false;
+let radioRequest = 0;
+async function syncRadio() {
+  const request = ++radioRequest;
+  if (!radioWanted || G.state !== 'playing') {
+    gameRadio.pause();
+    radioButton.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  if (!gameRadio.getAttribute('src') || gameRadio.error) gameRadio.src = './audio/radio.mp3';
+  radioButton.setAttribute('aria-pressed', 'true');
+  try {
+    await gameRadio.play();
+  } catch {
+    if (request !== radioRequest) return;
+    radioWanted = false;
+    radioButton.setAttribute('aria-pressed', 'false');
+    toast('رادیو پخش نشد؛ فایل audio/radio.mp3 را بررسی کن.');
+  }
+}
+
 /* ---------------- game flow ---------------- */
 function setState(s) {
   G.state = s;
+  $('hudActions').hidden = s !== 'playing';
+  if (s !== 'paused' && s !== 'playing') radioWanted = false;
+  syncRadio();
   $('nitroBtn').hidden = s !== 'playing' || garageSelection !== 1;
   if (nitroFlame && s !== 'playing') nitroFlame.visible = false;
   $('startScreen').classList.toggle('hidden', s !== 'start');
@@ -1143,6 +1169,7 @@ function pauseGame() {
   $('pDist').textContent = faNum(G.dist.toFixed(1));
   $('pLevel').textContent = faNum(G.level);
   $('pauseModal').classList.remove('hidden');
+  $('btnResume').focus({ preventScroll: true });
 }
 function resumeGame() {
   if (G.state !== 'paused') return;
@@ -1417,8 +1444,13 @@ $('playerName').addEventListener('input', () => { $('nameHint').textContent = ''
 
 $('btnDrive').addEventListener('click', startRun);
 $('btnBack').addEventListener('click', goStart);
+$('btnPause').addEventListener('click', pauseGame);
+radioButton.addEventListener('click', () => {
+  if (G.state !== 'playing') return;
+  radioWanted = !radioWanted;
+  syncRadio();
+});
 $('btnResume').addEventListener('click', resumeGame);
-$('btnRestart').addEventListener('click', startRun);
 $('btnGarage').addEventListener('click', goGarage);
 $('btnAgain').addEventListener('click', startRun);
 $('btnGarage2').addEventListener('click', goGarage);
