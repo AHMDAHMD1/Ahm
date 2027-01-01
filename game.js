@@ -864,7 +864,7 @@ function setKey(e, down) {
   else used = false;
   if (used) e.preventDefault();
   if (!down) return;
-  if (k === 'c') { if (G.state === 'playing') { G.camMode = (G.camMode + 1) % 3; toast(['دوربین: تعقیب', 'دوربین: کاپوت', 'دوربین: نمای دور'][G.camMode]); } }
+  if (k === 'c' && G.state === 'playing') G.camMode = (G.camMode + 1) % 3;
   if (k === 'm') toggleMute();
   if (k === 'escape' || k === 'p') { if (G.state === 'playing') pauseGame(); else if (G.state === 'paused') resumeGame(); }
 }
@@ -1013,7 +1013,6 @@ $('nitroBtn').addEventListener('click', () => {
   if (G.state !== 'playing' || garageSelection !== 1 || nitroTime > 0 || G.coins - nitroUsed < NITRO_COST) return;
   nitroUsed += NITRO_COST;
   nitroTime = 4;
-  toast('نیترو فعال شد!');
   updateHud();
 });
 function updateHud() {
@@ -1037,13 +1036,12 @@ function updateHud() {
   $('specCoins').textContent = faNum(G.coins);
 }
 
-function toast(text, cls = '') {
+function announceLevel(level) {
   const wrap = $('toastWrap');
   const el = document.createElement('div');
-  el.className = 'toast ' + cls;
-  el.textContent = text;
-  wrap.appendChild(el);
-  while (wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+  el.className = 'toast level-toast';
+  el.textContent = `سطح ${faNum(level)}!`;
+  wrap.replaceChildren(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 2000);
 }
 
@@ -1072,7 +1070,7 @@ async function syncRadio() {
     if (request !== radioRequest) return;
     radioWanted = false;
     radioButton.setAttribute('aria-pressed', 'false');
-    toast('رادیو پخش نشد؛ فایل audio/radio.mp3 را بررسی کن.');
+    console.warn('رادیو پخش نشد؛ فایل audio/radio.mp3 را بررسی کن.');
   }
 }
 
@@ -1163,7 +1161,6 @@ function startRun() {
   roadCam.fov = 56; roadCam.updateProjectionMatrix();
   setState('playing');
   updateHud();
-  toast(`${G.name} عزیز، جاده منتظرته! 🏁`, 'gold');
 }
 function pauseGame() {
   if (G.state !== 'playing') return;
@@ -1209,7 +1206,6 @@ function crash() {
   beep(90, 0.32, 'sawtooth', 0.14);
   updateHud();
   if (G.lives <= 0) gameOver();
-  else toast(`آخ! ${faNum(G.lives)} جان باقی مونده`, '');
 }
 
 function updateGame(dt) {
@@ -1246,7 +1242,6 @@ function updateGame(dt) {
     G.nextSpeedKm += rand(3, 5);
     if (G.maxKmh < 350) {
       G.maxKmh = Math.min(350, G.maxKmh + 12);
-      toast(`حداکثر سرعت به ${faNum(G.maxKmh)} کیلومتر بر ساعت رسید!`, 'gold');
       updateHud();
     }
   }
@@ -1290,7 +1285,6 @@ function updateGame(dt) {
   const bIdx = Math.floor(G.dist / 0.7) % 3;
   if (bIdx !== G.biome) {
     G.biome = bIdx;
-    toast(`وارد ${BIOMES[bIdx].name} شدی!`);
   }
   const B = BIOMES[G.biome];
   const k = 1 - Math.exp(-0.9 * dt);
@@ -1366,7 +1360,7 @@ function updateGame(dt) {
       const newLevel = 1 + Math.floor(G.coins / 30);
       if (newLevel > G.level) {
         G.level = newLevel;
-        toast(`🔥 سطح ${faNum(G.level)}!`, 'gold');
+        announceLevel(G.level);
         beep(660, 0.12, 'square', 0.07); setTimeout(() => beep(990, 0.16, 'square', 0.07), 110);
       }
       updateHud();
