@@ -6,7 +6,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildCar, WHEEL_DIAMETER } from './car.js';
-import { roadView, makeCoin } from './road-art.js';
+import { buildRoad, makeCoin } from './road-art.js';
+import { buildTrafficCar } from './traffic-cars.js';
 
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -364,7 +365,7 @@ const roadMat = new THREE.MeshStandardMaterial({
 });
 const gravelTex=groundTexture();gravelTex.repeat.set(2,115);
 const gravelMat=new THREE.MeshStandardMaterial({map:gravelTex,color:0x88765d,roughness:1});
-const drawRoad=roadView(roadScene,ROAD_W,ROAD_LEN,roadMat,gravelMat);
+buildRoad(roadScene,ROAD_W,ROAD_LEN,roadMat,gravelMat);
 
 // ---- ground ----
 const GROUND_SIZE = 1400, GROUND_REPEAT = 120;
@@ -459,7 +460,6 @@ for (let i = 0; i < 38; i++) {
   const s = rand(0.8, 1.35);
   slot.scale.setScalar(s);
   slot.userData.side = side;
-  slot.userData.roadX=slot.position.x;
   roadScene.add(slot);
   scenery.push(slot);
 }
@@ -485,7 +485,6 @@ for (let i = 0; i < 18; i++) {
   const t = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.16, 0.15), postTip); t.position.y = 0.78;
   g.add(b, t);
   g.position.set((i % 2 ? 1 : -1) * 6.05, 0, 36 - Math.floor(i / 2) * 24);
-  g.userData.roadX=g.position.x;
   roadScene.add(g); posts.push(g);
 }
 
@@ -498,49 +497,9 @@ roadScene.add(playerCar);
 const LANES = [-3.15, 0, 3.15];
 const TRAFFIC_COLORS = [0x2f6cdf, 0xf0f0f0, 0x1c1e22, 0xd9d3c4, 0x2a9d6f, 0xe6b13c, 0x9aa1ad, 0x7a2f8f];
 
-function buildTrafficCar(color) {
-  const g = new THREE.Group();
-  const paint = new THREE.MeshPhysicalMaterial({ color, metalness: 0.5, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
-  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x0a0d12, metalness: 0.4, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 });
-  const trimM = new THREE.MeshStandardMaterial({ color: 0x101114, roughness: 0.85, metalness: 0.15 });
-  const add = (geo, mat, x, y, z, rx, ry, rz) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
-    g.add(m); return m;
-  };
-  // lower body + slightly tapered shoulder
-  add(new RoundedBoxGeometry(1.70, 0.46, 3.86, 3, 0.15), paint, 0, 0.60, 0);
-  add(new RoundedBoxGeometry(1.60, 0.26, 3.30, 3, 0.12), paint, 0, 0.90, -0.05);
-  // greenhouse (glass) + roof
-  add(new RoundedBoxGeometry(1.42, 0.46, 2.00, 3, 0.16), glassM, 0, 1.16, -0.16);
-  add(new RoundedBoxGeometry(1.34, 0.10, 1.55, 3, 0.06), paint, 0, 1.40, -0.20);
-  // bumpers + skirts
-  add(new RoundedBoxGeometry(1.72, 0.26, 0.22, 2, 0.08), trimM, 0, 0.46, 1.90);
-  add(new RoundedBoxGeometry(1.72, 0.26, 0.22, 2, 0.08), trimM, 0, 0.46, -1.90);
-  add(new RoundedBoxGeometry(1.74, 0.10, 2.2, 2, 0.04), trimM, 0, 0.36, 0);
-  // grille
-  add(new RoundedBoxGeometry(0.80, 0.16, 0.06, 2, 0.03), trimM, 0, 0.66, 1.94);
-  for (const s of [1, -1]) {
-    add(new RoundedBoxGeometry(0.40, 0.13, 0.07, 2, 0.05), MAT.headlight, s * 0.55, 0.72, 1.91);
-    add(new RoundedBoxGeometry(0.34, 0.13, 0.07, 2, 0.04), MAT.taillight, s * 0.58, 0.74, -1.91);
-    add(new RoundedBoxGeometry(0.18, 0.10, 0.26, 2, 0.04), trimM, s * 0.86, 0.98, 0.62); // mirrors
-    add(new RoundedBoxGeometry(0.03, 0.06, 0.16, 1, 0.01), trimM, s * 0.86, 0.78, 0.15); // handles
-  }
-  // wheels with rims
-  for (const [x, z] of [[0.73, 1.22], [-0.73, 1.22], [0.73, -1.22], [-0.73, -1.22]]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.205, 18), MAT.rubber);
-    w.rotation.z = Math.PI / 2; w.position.set(x, 0.31, z); g.add(w);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.215, 14), MAT.rim);
-    rim.rotation.z = Math.PI / 2; rim.position.set(x, 0.31, z); g.add(rim);
-  }
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return g;
-}
-
 const traffic = [];
 for (let i = 0; i < 9; i++) {
-  const mesh = buildTrafficCar(pick(TRAFFIC_COLORS));
+  const mesh = buildTrafficCar(i % 2 ? 'pride' : 'samand', pick(TRAFFIC_COLORS));
   mesh.rotation.y = Math.PI;
   mesh.visible = false;
   roadScene.add(mesh);
@@ -611,7 +570,8 @@ const G = {
   speed: 0,           // m/s
   maxKmh: 140,
   x: 0, targetX: 0, yaw: 0,
-  invuln: 0, shake: 0, time: 0,
+  nextSpeedKm: 0,
+  invuln: 0, time: 0,
   camMode: 0,
   biome: 0,
   best: 0,
@@ -885,7 +845,8 @@ function startRun() {
   hideModals();
   initAudio();
   G.coins = 0; G.level = 1; G.lives = 3; G.dist = 0; G.speed = 0; G.maxKmh = 240;
-  G.x = 0; G.targetX = 0; G.yaw = 0; G.invuln = 0; G.shake = 0; G.time = 0; G.camMode = 0;
+  G.nextSpeedKm = rand(3, 5);
+  G.x = 0; G.targetX = 0; G.yaw = 0; G.invuln = 0; G.time = 0; G.camMode = 0;
   G.biome = 0;
   playerCar.position.set(0, 0, 0);
   playerCar.rotation.set(0, Math.PI, 0);
@@ -933,7 +894,6 @@ function crash() {
   G.lives--;
   G.speed *= 0.32;
   G.invuln = 1.8;
-  G.shake = 0.55;
   flashScreen();
   beep(90, 0.32, 'sawtooth', 0.14);
   updateHud();
@@ -963,6 +923,14 @@ function updateGame(dt) {
 
   const dz = G.speed * dt;
   G.dist += dz / 1000;
+  if (G.dist >= G.nextSpeedKm) {
+    G.nextSpeedKm += rand(3, 5);
+    if (G.maxKmh < 350) {
+      G.maxKmh = Math.min(350, G.maxKmh + 12);
+      toast(`حداکثر سرعت به ${faNum(G.maxKmh)} کیلومتر بر ساعت رسید!`, 'gold');
+      updateHud();
+    }
+  }
   gravelTex.offset.y += dz*115/ROAD_LEN;
 
   // ---- player visuals ----
@@ -988,7 +956,7 @@ function updateGame(dt) {
     s.position.z += dz;
     if (s.position.z > 42) {
       s.position.z -= 38 * 10;
-      s.userData.roadX = s.userData.side * rand(10, 52);
+      s.position.x = s.userData.side * rand(10, 52);
       dressScenery(s, BIOMES[G.biome].key);
     }
   }
@@ -1083,8 +1051,7 @@ function updateGame(dt) {
       const newLevel = 1 + Math.floor(G.coins / 30);
       if (newLevel > G.level) {
         G.level = newLevel;
-        G.maxKmh = Math.min(350, 240 + (G.level - 1) * 22);
-        toast(`🔥 سطح ${faNum(G.level)}! حداکثر سرعت ${faNum(G.maxKmh)} کیلومتر بر ساعت`, 'gold');
+        toast(`🔥 سطح ${faNum(G.level)}!`, 'gold');
         beep(660, 0.12, 'square', 0.07); setTimeout(() => beep(990, 0.16, 'square', 0.07), 110);
       }
       updateHud();
@@ -1101,11 +1068,6 @@ function updateGame(dt) {
   camPos.lerp(tmpV.set(px, py, pz), kc);
   camLook.lerp(tmpV.set(lx, ly, lz), kc);
   roadCam.position.copy(camPos);
-  if (G.shake > 0) {
-    roadCam.position.x += (Math.random() - 0.5) * G.shake * 0.5;
-    roadCam.position.y += (Math.random() - 0.5) * G.shake * 0.4;
-    G.shake = Math.max(0, G.shake - dt * 1.6);
-  }
   roadCam.lookAt(camLook);
 
   const targetFov = 56 + clamp((G.speed * 3.6 - 100) / 140, 0, 1) * 12;
@@ -1140,7 +1102,6 @@ function frame(now) {
       for (const c of traffic) { if (c.active) { c.z += dz; c.mesh.position.z = c.z; } }
       for (const c of coins) { if (c.active) { c.z += dz; c.mesh.position.z = c.z; c.mesh.rotation.y += dt * 2; } }
     }
-    drawRoad(G.dist,scenery,posts,traffic,obstacles,coins);
     renderer.render(roadScene, roadCam);
   }
 
