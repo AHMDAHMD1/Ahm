@@ -547,7 +547,24 @@ playerCar.rotation.y = Math.PI; // front faces -z (driving direction)
 roadScene.add(playerCar);
 
 // Load once and give each scene its own instance of the same visual model.
-const playerModelReadyPromise = import('./car-model.js?v=6')
+const cacheSetup = (async () => {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  await sw.register('./garage-cache.js');
+  if (sw.controller) return;
+  await new Promise(resolve => {
+    const done = () => {
+      clearTimeout(timer);
+      sw.removeEventListener('controllerchange', done);
+      resolve();
+    };
+    const timer = setTimeout(done, 1500);
+    sw.addEventListener('controllerchange', done);
+    if (sw.controller) done();
+  });
+})().catch(() => {});
+
+const playerModelReadyPromise = cacheSetup.then(() => import('./car-model.js?v=6'))
   .then(({ loadPlayerModel }) => loadPlayerModel())
   .then((model) => {
     const garageModel = model.clone(true);
@@ -562,6 +579,35 @@ const playerModelReadyPromise = import('./car-model.js?v=6')
 
 let garageReady = false;
 let garageLoading = false;
+let garageAssets;
+let nitroFlame;
+function garageProgress(value) {
+  const meter = $('garageProgress');
+  meter.value = Math.max(meter.value, Math.floor(value));
+  $('garagePercent').textContent = `${faNum(meter.value)}٪ / ۱۰۰٪`;
+}
+function loadGarageAssets() {
+  if (garageAssets) return garageAssets;
+  garageAssets = (async () => {
+    await cacheSetup;
+    const progress = playerModelReadyPromise.then(() => garageProgress(20));
+    const { loadShahin } = await import('./shahin-model.js?v=polished-1');
+    const [model] = await Promise.all([loadShahin(event => {
+      if (event.total > 0) garageProgress(Math.min(94, 20 + 74 * event.loaded / event.total));
+    }), progress]);
+    shahinRoad = model.clone(true);
+    shahinRoad.visible = false;
+    nitroFlame = makeNitroFlame();
+    shahinRoad.add(nitroFlame);
+    playerCar.add(shahinRoad);
+    model.position.y = .015;
+    garageBays[1].add(model);
+    garageReady = true;
+    garageProgress(100);
+    try { localStorage.setItem('khaneqeshlaq-garage-prewarm', '1'); } catch { /* optional */ }
+  })().catch(error => { garageAssets = null; throw error; });
+  return garageAssets;
+}
 async function prepareGarage() {
   if (garageLoading) return;
   garageLoading = true;
@@ -570,22 +616,10 @@ async function prepareGarage() {
   $('carLoading').classList.remove('hidden');
   $('loadingRetry').hidden = true;
   $('loadingLabel').textContent = 'در حال آماده‌سازی گاراژ…';
-  const meter = $('garageProgress');
-  meter.value = 0;
-  const progress = playerModelReadyPromise.then(() => { meter.value = Math.max(meter.value, 20); });
+  if (!garageAssets) { $('garageProgress').value = 0; garageProgress(0); }
   try {
-    const { loadShahin } = await import('./shahin-model.js?v=polished-1');
-    const [model] = await Promise.all([loadShahin(event => {
-      if (event.total > 0) meter.value = Math.max(meter.value, Math.min(94, 20 + 74 * event.loaded / event.total));
-    }), progress]);
-    shahinRoad = model.clone(true);
-    shahinRoad.visible = false;
-    playerCar.add(shahinRoad);
-    model.position.y = .015;
-    garageBays[1].add(model);
-    garageReady = true;
-    meter.value = 100;
-    await new Promise(resolve => setTimeout(resolve, 250));
+    await loadGarageAssets();
+    await new Promise(resolve => setTimeout(resolve, 150));
     $('carLoading').classList.add('hidden');
     goGarage();
   } catch (error) {
@@ -597,6 +631,9 @@ async function prepareGarage() {
   }
 }
 $('loadingRetry').addEventListener('click', prepareGarage);
+try {
+  if (localStorage.getItem('khaneqeshlaq-garage-prewarm')) loadGarageAssets().catch(() => {});
+} catch { /* storage unavailable */ }
 
 /* ---------------- traffic ---------------- */
 const LANES = [-3.15, 0, 3.15];
@@ -903,7 +940,32 @@ function setGauge(kmh) {
   needle.setAttribute('transform', `rotate(${(GAUGE_START + GAUGE_SWEEP * frac - 270).toFixed(1)} 110 110)`);
 }
 
+const NITRO_COST = 50;
+let nitroTime = 0;
+let nitroUsed = 0;
+function makeNitroFlame() {
+  const flame = new THREE.Group();
+  flame.position.set(.56, .34, -2.17);
+  flame.visible = false;
+  for (const [radius, length, color, opacity] of [[.115, .81, 0xff392d, .68], [.082, .57, 0x2255ff, .90], [.046, .33, 0x7eeeff, .95]]) {
+    const jet = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 12), new THREE.MeshBasicMaterial({ color, transparent:true, opacity, depthWrite:false, blending:THREE.AdditiveBlending }));
+    jet.rotation.x = -Math.PI / 2;
+    jet.position.z = -length / 2;
+    flame.add(jet);
+  }
+  return flame;
+}
+$('nitroBtn').addEventListener('click', () => {
+  if (G.state !== 'playing' || garageSelection !== 1 || nitroTime > 0 || G.coins - nitroUsed < NITRO_COST) return;
+  nitroUsed += NITRO_COST;
+  nitroTime = 4;
+  toast('نیترو فعال شد!');
+  updateHud();
+});
 function updateHud() {
+  const charge = Math.min(NITRO_COST, G.coins - nitroUsed);
+  $('nitroBtn').disabled = nitroTime > 0 || charge < NITRO_COST;
+  $('nitroStatus').textContent = nitroTime > 0 ? `${faNum(Math.ceil(nitroTime))} ثانیه` : charge === NITRO_COST ? 'آماده' : `${faNum(charge)} / ۵۰`;
   const kmh = G.speed * 3.6;
   $('hSpeed').textContent = faNum(Math.round(kmh));
   $('hOdo').textContent = faNum(G.dist.toFixed(2));
@@ -937,6 +999,8 @@ function flashScreen() {
 /* ---------------- game flow ---------------- */
 function setState(s) {
   G.state = s;
+  $('nitroBtn').hidden = s !== 'playing' || garageSelection !== 1;
+  if (nitroFlame && s !== 'playing') nitroFlame.visible = false;
   $('startScreen').classList.toggle('hidden', s !== 'start');
   $('garageUI').classList.toggle('hidden', s !== 'garage');
   $('hud').classList.toggle('hidden', !(s === 'playing' || s === 'paused' || s === 'over'));
@@ -1004,6 +1068,7 @@ function startRun() {
   }
   hideModals();
   initAudio();
+  nitroUsed = 0; nitroTime = 0;
   G.coins = 0; G.level = 1; G.lives = 3; G.dist = 0; G.speed = 0; G.maxKmh = 240;
   G.nextSpeedKm = rand(3, 5);
   G.x = 0; G.targetX = 0; G.yaw = 0; G.invuln = 0; G.time = 0; G.camMode = 0;
@@ -1079,9 +1144,15 @@ function updateGame(dt) {
   G.targetX = clamp(G.targetX + steer * 8.2 * dt, -3.9, 3.9);
   G.x = lerp(G.x, G.targetX, 1 - Math.exp(-13 * dt));
 
-  const maxSpeed = G.maxKmh / 3.6;
+  const boosting = nitroTime > 0 && !brake;
+  nitroTime = Math.max(0, nitroTime - dt);
+  if (nitroFlame) {
+    nitroFlame.visible = boosting;
+    if (boosting) nitroFlame.scale.set(rand(.75, 1.2), rand(.75, 1.2), rand(.75, 1.35));
+  }
+  const maxSpeed = (G.maxKmh + (boosting ? 65 : 0)) / 3.6;
   if (brake) G.speed = Math.max(0, G.speed - 30 * dt);
-  else if (G.speed < maxSpeed) G.speed = Math.min(maxSpeed, G.speed + (gas ? 15 : 9.5) * dt);
+  else if (G.speed < maxSpeed) G.speed = Math.min(maxSpeed, G.speed + (boosting ? 28 : gas ? 15 : 9.5) * dt);
   else G.speed = Math.max(maxSpeed, G.speed - 8 * dt);
 
   const dz = G.speed * dt;

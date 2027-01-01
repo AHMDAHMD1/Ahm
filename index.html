@@ -118,7 +118,18 @@
   #garageVeil { position: fixed; inset: 0; background: #080e18; z-index: 19; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
   #garageVeil.active { opacity: 1; }
   #carLoading { background: #080e18; }
-  #garageProgress { display: block; width: 100%; height: 16px; margin: 18px 0; accent-color: #65dbff; }
+  #garageProgress { display:block; direction:ltr; appearance:none; -webkit-appearance:none; width:100%; height:14px; margin:14px 0 8px; border:0; border-radius:99px; overflow:hidden; background:#263044; }
+  #garageProgress::-webkit-progress-bar { background:#263044; }
+  #garageProgress::-webkit-progress-value { background:linear-gradient(90deg,#b91233,#ff4951); border-radius:99px; }
+  #garageProgress::-moz-progress-bar { background:linear-gradient(90deg,#b91233,#ff4951); border-radius:99px; }
+  #garagePercent { display:block; margin-bottom:16px; color:#ff7882; font-weight:800; font-variant-numeric:tabular-nums; }
+  #nitroBtn { position:absolute; bottom:calc(22px + env(safe-area-inset-bottom)); left:calc(16px + env(safe-area-inset-left)); z-index:2; pointer-events:auto; touch-action:manipulation; display:grid; justify-items:center; gap:3px; padding:8px 12px; border:1px solid #68caff; border-radius:16px; background:#13294a; color:white; font:inherit; }
+  @media (hover: hover), (pointer: fine) { #nitroBtn { left:calc(126px + clamp(12px, 2.4vw, 30px)); } }
+  #nitroBtn[hidden] { display:none; }
+  #nitroBtn:disabled { opacity:.72; }
+  #nitroBtn:not(:disabled) { box-shadow:0 0 18px #38acff; cursor:pointer; }
+  #nitroBtn svg { width:24px; height:28px; fill:#62dcff; }
+  #nitroBtn small { font-size:.72rem; }
   #garageUI .spec-row[hidden] { display: none; }
   .g-top {
     position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
@@ -397,6 +408,10 @@
       <div class="chip" id="livesChip" role="img" aria-label="۳ جان"><span>❤</span><span>❤</span><span>❤</span></div>
     </div>
   </div>
+  <button id="nitroBtn" type="button" hidden disabled>
+    <svg viewBox="0 0 24 28" aria-hidden="true"><path d="M14 0 2 16h8L8 28l14-17h-9z"/></svg>
+    <strong>نیترو</strong><small id="nitroStatus" dir="ltr">۰ / ۵۰</small>
+  </button>
   <div class="toast-wrap" id="toastWrap"></div>
   <div class="speedo">
     <svg viewBox="0 0 220 220" aria-hidden="true">
@@ -436,6 +451,7 @@
     <h2>جاده‌ی خانقشلاق</h2>
     <p id="loadingLabel" role="status">در حال آماده‌سازی گاراژ…</p>
     <progress id="garageProgress" max="100" value="0" aria-label="پیشرفت آماده‌سازی گاراژ"></progress>
+    <output id="garagePercent" dir="ltr">۰٪ / ۱۰۰٪</output>
     <button id="loadingRetry" type="button" class="btn btn-primary" hidden>تلاش دوباره</button>
   </div>
 </div>
@@ -480,6 +496,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js?v=garage-bays-1"></script>
+<script type="module" src="./game.js?v=nitro-1"></script>
 </body>
 </html>
