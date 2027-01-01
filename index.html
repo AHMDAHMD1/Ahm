@@ -179,27 +179,43 @@
 
   /* ---------- HUD ---------- */
   #hud { position: fixed; inset: 0; z-index: 30; pointer-events: none; font-family: 'Vazir', Tahoma, sans-serif; }
+  #hud { --metal:linear-gradient(155deg,#fff2b0,#bc7526 25%,#573016 49%,#ffd681 74%,#93541d); --enamel:linear-gradient(180deg,#34302c,#171616 42%,#0b0a0a 70%,#22201e); }
   .hud-top {
-    position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start;
-    padding: 0 clamp(12px, 2.4vw, 28px); gap: 10px;
+    position:absolute; direction:ltr; display:flex; justify-content:space-between; align-items:flex-start;
+    top:max(10px,env(safe-area-inset-top)); left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)); gap:8px;
   }
-  .hud-group { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; min-width: 0; }
-  .hud-top .chip { white-space: nowrap; }
-  .hud-actions { display:flex; gap:6px; justify-content:center; }
-  .hud-actions button { pointer-events:auto; touch-action:manipulation; cursor:pointer; font:inherit; font-size:12px; min-height:44px; padding:5px 10px; border:1px solid #8793a6; border-radius:12px; color:#fff; background:#17212f; white-space:nowrap; }
-  .hud-actions button[aria-pressed="true"] { background:#194465; border-color:#7bcfff; }
-  .hud-actions[hidden] { display:none; }
-  #hName { max-width: clamp(48px, 12vw, 120px); overflow: hidden; text-overflow: ellipsis; }
-  #livesChip { direction: ltr; gap: 3px; color: #ff5a67; }
-  #livesChip .lost { opacity: .24; }
-  @media (max-width: 620px) {
-    .hud-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .hud-top .hud-group { display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr) auto; }
-    .hud-top .hud-group:first-child { grid-template-columns: 1fr; justify-items: start; }
-    .hud-top .hud-group:last-child { justify-self: end; grid-template-columns: auto auto; }
-    #livesChip { grid-column: 1 / -1; justify-self: end; }
-    .hud-actions { grid-column:1 / -1; }
+  .hud-group { display:flex; flex-direction:column; gap:4px; align-items:flex-start; min-width:0; }
+  .hud-group:last-child { align-items:flex-end; }
+  #hud .hud-top .chip {
+    position:relative; isolation:isolate; justify-content:center; white-space:nowrap; height:clamp(32px,5vw,44px); padding:0 clamp(10px,2vw,20px); gap:clamp(4px,1vw,9px);
+    border:0; border-radius:0; box-shadow:none; backdrop-filter:none; background:none;
+    filter:drop-shadow(0 3px 2px #160a08a0); font-size:clamp(12px,2.2vw,18px);
   }
+  #hud .hud-top .chip::before, #hud .hud-top .chip::after {
+    content:''; position:absolute; z-index:-1; clip-path:polygon(10% 0,90% 0,96% 13%,100% 50%,96% 87%,90% 100%,10% 100%,4% 87%,0 50%,4% 13%);
+  }
+  #hud .hud-top .chip::before { inset:0; background:var(--metal); }
+  #hud .hud-top .chip::after { inset:2px; background:linear-gradient(102deg,#e43928 0%,#811b1a 7%,transparent 13%,transparent 87%,#811b1a 93%,#e43928),var(--enamel); }
+  #hud .chip small { font-size:clamp(9px,1.65vw,13px); color:#fff5e7; font-weight:700; }
+  #hud .crown, #hDist { color:#ffd36b; }
+  #hud .coin-chip { color:white; min-width:clamp(92px,16vw,145px); }
+  #hud .coin-progress { position:absolute; width:44%; height:2px; bottom:4px; }
+  #hud .speed-chip { color:#fff; }
+  #hLevel { display:grid; place-items:center; width:23px; height:26px; background:linear-gradient(#ff5b42,#a60819); clip-path:polygon(50% 0,100% 18%,94% 77%,50% 100%,6% 77%,0 18%); }
+  .hud-actions { display:flex; gap:clamp(6px,1.5vw,12px); margin-top:3px; }
+  .hud-actions button {
+    display:grid; place-items:center; width:clamp(44px,8vw,58px); aspect-ratio:1; padding:0; cursor:pointer; pointer-events:auto; touch-action:manipulation;
+    border:2px solid transparent; border-radius:50%; background:var(--enamel) padding-box,var(--metal) border-box;
+    box-shadow:inset 0 0 0 1px #9b562d,0 3px 4px #190b08a0; color:#ffbd3c;
+  }
+  .hud-actions button svg { width:54%; height:54%; fill:currentColor; filter:drop-shadow(0 1px 2px #ce6a26); }
+  .hud-actions button[aria-pressed="true"] { color:#fff0a5; box-shadow:inset 0 0 10px #c07218,0 0 10px #ffd167; }
+  .hud-actions button:active { transform:translateY(2px); }
+  .hud-actions button:focus-visible { outline:2px solid white; outline-offset:3px; }
+  .hud-actions[hidden], .hud-profile { display:none; }
+  #hud #livesChip { gap:5px; font-size:clamp(16px,3.8vw,26px); }
+  #livesChip .lost { opacity:.24; }
+  #hud .toast-wrap { top:clamp(134px,20vh,155px); }
   .chip {
     display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 14px;
     background: rgba(10, 13, 19, .66); border: 1px solid rgba(255,255,255,.11); backdrop-filter: blur(12px);
@@ -238,7 +254,9 @@
     font-size: 9.5px; padding: 2px 7px; color: #dfe6f0; white-space: nowrap; font-variant-numeric: tabular-nums;
     direction: ltr;
   }
-  .odo b { color: var(--gold); font-weight: 700; }
+  .speedo-readout { padding-top:30px; }
+  .odo { border:1px solid #d39b47; background:linear-gradient(#362211,#100c09); box-shadow:0 -2px 6px #ffa72455; }
+  .odo b { color:var(--gold); font-weight:700; }
   .gear {
     position: absolute; right: 8px; top: 68px; font-size: 10px; font-weight: 800; color: #ff6572;
     background: rgba(224,27,44,.16); border: 1px solid rgba(224,27,44,.4); border-radius: 6px; padding: 1px 6px;
@@ -281,10 +299,10 @@
   .graphics-settings small { flex-basis:100%; color:#c8cbd3; }
   /* touch: tap screen halves */
   @media (hover: none) and (pointer: coarse) {
-    :root { --gauge-size:94px; --gauge-edge:8px; --gauge-bottom:96px; }
+    :root { --gauge-size:clamp(104px,27vw,152px); --gauge-edge:8px; --gauge-bottom:max(48px,calc(env(safe-area-inset-bottom) + 32px)); }
     .speedo-readout .num { font-size: 23px; }
     .speedo-readout .unit { font-size: 8px; }
-    .speedo-readout { padding-top: 5px; }
+    .speedo-readout { padding-top:24px; }
     .odo { font-size: 8px; bottom: 8px; padding: 2px 5px; }
     .hud-bottom-right { display: none; }
     .toast { font-size: 14px; padding: 8px 16px; }
@@ -410,18 +428,18 @@
 <!-- HUD -->
 <div id="hud" class="hidden">
   <div class="hud-top">
+    <div class="hud-profile" hidden><span id="hAvatar">ر</span><span id="hName">راننده</span></div>
     <div class="hud-group">
-      <div class="chip"><span class="avatar" id="hAvatar">ر</span><span id="hName">راننده</span></div>
-      <div class="chip coin-chip"><span class="coin-ico" aria-hidden="true"></span><span id="hCoins">۰</span><small>سکه</small><span class="coin-progress"><i id="coinBar"></i></span></div>
+      <div class="chip"><span class="crown" aria-hidden="true">👑</span><span dir="rtl"><small>مسافت طی‌شده</small> <b id="hDist">۰٫۰</b> <small>کیلومتر</small></span></div>
+      <div class="chip" id="livesChip" role="img" aria-label="۳ جان"><span>❤️</span><span>❤️</span><span>❤️</span></div>
     </div>
     <div class="hud-group">
-      <div class="chip speed-chip">سطح <b id="hLevel" style="margin-inline-start:4px">۱</b></div>
-      <div class="chip" style="gap:6px"><small>مسافت طی شده</small><span id="hDist">۰٫۰</span><small>کیلومتر</small></div>
-      <div class="chip" id="livesChip" role="img" aria-label="۳ جان"><span>❤</span><span>❤</span><span>❤</span></div>
-    </div>
-    <div id="hudActions" class="hud-actions" hidden>
-      <button id="btnRadio" type="button" aria-pressed="false">♫ رادیو</button>
-      <button id="btnPause" type="button">Ⅱ توقف بازی</button>
+      <div class="chip coin-chip" aria-label="سکه"><span class="coin-ico" aria-hidden="true"></span><span id="hCoins">۰</span><span class="coin-progress"><i id="coinBar"></i></span></div>
+      <div class="chip speed-chip">مرحله <b id="hLevel">۱</b></div>
+      <div id="hudActions" class="hud-actions" hidden>
+        <button id="btnPause" type="button" aria-label="توقف بازی" title="توقف بازی"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="5" height="18" rx="2"/><rect x="14" y="3" width="5" height="18" rx="2"/></svg></button>
+        <button id="btnRadio" type="button" aria-label="رادیو" title="رادیو" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 22 2v14c0 2-2 3.5-4.2 3.5-2 0-3.3-1-3.3-2.5 0-1.9 2.5-3.4 4.5-3V7l-7 2v10c0 2-2 3.5-4.2 3.5-2 0-3.3-1-3.3-2.5 0-1.9 2.5-3.4 4.5-3Z"/></svg></button>
+      </div>
     </div>
   </div>
   <audio id="gameRadio" preload="none" loop></audio>
@@ -434,15 +452,16 @@
     <svg viewBox="0 0 220 220" aria-hidden="true">
       <defs>
         <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#ff3545"/><stop offset="55%" stop-color="#ffb03a"/><stop offset="100%" stop-color="#ffe36e"/>
+          <stop offset="0%" stop-color="#fff0a3"/><stop offset="52%" stop-color="#ffaf16"/><stop offset="100%" stop-color="#ff3039"/>
         </linearGradient>
         <radialGradient id="gaugeBg" cx="50%" cy="42%" r="60%">
-          <stop offset="0%" stop-color="rgba(34,40,54,.92)"/><stop offset="100%" stop-color="rgba(8,11,17,.88)"/>
+          <stop offset="0%" stop-color="#25231f"/><stop offset="100%" stop-color="#0d0b0a"/>
         </radialGradient>
+        <linearGradient id="gaugeMetal" x2="0" y2="1"><stop stop-color="#fff0a8"/><stop offset=".35" stop-color="#b67228"/><stop offset=".6" stop-color="#553019"/><stop offset=".88" stop-color="#e9b566"/><stop offset="1" stop-color="#926027"/></linearGradient>
         <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
-      <circle cx="110" cy="110" r="104" fill="rgba(8,11,17,.5)" stroke="rgba(255,255,255,.08)" stroke-width="1.5"/>
-      <circle cx="110" cy="110" r="94" fill="url(#gaugeBg)" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+      <circle cx="110" cy="110" r="106" fill="#18120d" stroke="url(#gaugeMetal)" stroke-width="5"/>
+      <circle cx="110" cy="110" r="99" fill="url(#gaugeBg)" stroke="#9c6532" stroke-width="2"/>
       <path id="gaugeTrack" d="" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="9" stroke-linecap="round"/>
       <path id="gaugeArc" d="" fill="none" stroke="url(#gaugeGrad)" stroke-width="9" stroke-linecap="round" filter="url(#glow)"/>
       <g id="gaugeTicks"></g>
@@ -454,7 +473,7 @@
     </svg>
     <div class="speedo-readout">
       <div class="num" id="hSpeed">۰</div>
-      <div class="unit">کیلومتر بر ساعت</div>
+      <div class="unit" dir="ltr">km/h</div>
     </div>
     <div class="odo">مسافت <b id="hOdo">۰٫۰۰</b> km</div>
   </div>
