@@ -502,11 +502,10 @@ playerCar.rotation.y = Math.PI; // front faces -z (driving direction)
 roadScene.add(playerCar);
 
 // Load once and give each scene its own instance of the same visual model.
-let playerModelRequested = false;
-function requestPlayerModel() {
-  if (playerModelRequested) return;
-  playerModelRequested = true;
-  import('./car-model.js?v=5').then(({ loadPlayerModel }) => loadPlayerModel()).then((model) => {
+let playerModelReady = false;
+const playerModelReadyPromise = import('./car-model.js?v=6')
+  .then(({ loadPlayerModel }) => loadPlayerModel())
+  .then((model) => {
     const garageModel = model.clone(true);
     playerCar.clear();
     playerCar.userData.wheels = []; // GLB wheels remain static in this version.
@@ -515,7 +514,23 @@ function requestPlayerModel() {
     garageCar.add(garageModel);
   }).catch((error) => {
     console.warn('Peugeot GLB unavailable; using the original car.', error);
-  });
+  }).then(() => { playerModelReady = true; });
+
+let waitingForPlayerModel = false;
+function deferUntilPlayerModel(action) {
+  if (playerModelReady) return false;
+  if (!waitingForPlayerModel) {
+    waitingForPlayerModel = true;
+    $('carLoading').classList.remove('hidden');
+    $('startScreen').inert = true;
+    playerModelReadyPromise.then(() => {
+      waitingForPlayerModel = false;
+      $('carLoading').classList.add('hidden');
+      $('startScreen').inert = false;
+      action();
+    });
+  }
+  return true;
 }
 
 /* ---------------- traffic ---------------- */
@@ -902,7 +917,7 @@ function renderRunHistory() {
 }
 
 function goGarage() {
-  requestPlayerModel();
+  if (deferUntilPlayerModel(goGarage)) return;
   renderRunHistory();
   hideModals();
   setState('garage');
@@ -915,7 +930,7 @@ function goGarage() {
   updateHud();
 }
 function startRun() {
-  requestPlayerModel();
+  if (deferUntilPlayerModel(startRun)) return;
   hideModals();
   initAudio();
   G.coins = 0; G.level = 1; G.lives = 3; G.dist = 0; G.speed = 0; G.maxKmh = 240;
