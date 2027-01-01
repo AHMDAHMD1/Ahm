@@ -469,6 +469,33 @@ const roadMat = new THREE.MeshStandardMaterial({
   map: roadTex, normalMap: roadNormal || null, normalScale: new THREE.Vector2(0.36, 0.36),
   roughness: 0.86, metalness: 0.05, color: 0xffffff,
 });
+let roadMaps = [roadTex, roadNormal].filter(Boolean);
+// Keep the procedural road until all three PBR maps are available.
+(async function loadRoadSurface() {
+  const loader = new THREE.TextureLoader().setPath('./textures/');
+  const results = await Promise.allSettled(['Color', 'NormalGL', 'Roughness'].map(
+    name => loader.loadAsync(`Road009C_1K-JPG_${name}.jpg`)
+  ));
+  if (results.some(result => result.status !== 'fulfilled')) {
+    for (const result of results) if (result.status === 'fulfilled') result.value.dispose();
+    console.warn('Road009C unavailable; keeping the procedural road.');
+    return;
+  }
+  const [map, normalMap, roughnessMap] = results.map(result => result.value);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const offsetY = roadMaps[0].offset.y;
+  for (const texture of [map, normalMap, roughnessMap]) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(1, ROAD_LEN / ROAD_TILE);
+    texture.offset.y = offsetY;
+    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+  roadMat.setValues({ map, normalMap, roughnessMap, roughness: 1, metalness: 0 });
+  roadMat.normalScale.set(0.8, 0.8);
+  roadMat.needsUpdate = true;
+  roadMaps.forEach(texture => texture.dispose());
+  roadMaps = [map, normalMap, roughnessMap];
+})();
 const gravelTex=groundTexture();gravelTex.repeat.set(2,115);
 const gravelMat=new THREE.MeshStandardMaterial({map:gravelTex,color:0x88765d,roughness:1});
 const bendRoad = buildRoad(roadScene,ROAD_W,ROAD_LEN,roadMat,gravelMat);
@@ -1264,8 +1291,8 @@ function updateGame(dt) {
   }
 
   // ---- scroll world ----
-  roadTex.offset.y += dz / ROAD_TILE;
-  if (roadNormal) roadNormal.offset.y = roadTex.offset.y;
+  const roadOffset = (roadMaps[0].offset.y + dz / ROAD_TILE) % 1;
+  for (const texture of roadMaps) texture.offset.y = roadOffset;
   groundTex.offset.y += dz / (GROUND_SIZE / GROUND_REPEAT);
 
   for (const s of scenery) {
