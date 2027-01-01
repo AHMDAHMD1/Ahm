@@ -135,6 +135,11 @@
   }
   .g-hint { font-size: 13px; color: #c3cbd8; line-height: 2; }
   .g-hint b { color: #fff; font-weight: 700; }
+  .run-history { pointer-events: auto; background: #171c26; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; min-width: 0; font-size: 13px; color: #fff; }
+  .run-history summary { cursor: pointer; font-weight: 700; }
+  #lastRunSummary { display: block; margin: 4px 0 0; color: #c3cbd8; overflow-wrap: anywhere; }
+  .run-history ol { max-height: min(23vh, 180px); overflow: auto; overscroll-behavior: contain; margin: 8px 0 0; padding-inline-start: 24px; }
+  .run-history li { padding: 5px 0; overflow-wrap: anywhere; }
   .g-hint .mouse { display: inline-block; width: 16px; height: 22px; border: 1.5px solid #c3cbd8; border-radius: 8px; vertical-align: middle; margin-inline-end: 4px; position: relative; }
   .g-hint .mouse::after { content: ''; position: absolute; top: 4px; left: 50%; width: 2px; height: 5px; background: var(--red); transform: translateX(-50%); border-radius: 2px; }
   .g-actions { display: flex; gap: 10px; align-items: center; }
@@ -281,7 +286,7 @@
     .name-row .btn { width: 100%; }
     .g-bottom { flex-direction: column; align-items: stretch; }
     .g-actions { flex-direction: column; align-items: stretch; }
-    .g-hint { text-align: center; font-size: 12px; }
+    .g-bottom .g-hint { display: none; }
     .chip { height: 38px; padding: 0 10px; font-size: 12px; }
     .chip small { display: none; }
     .coin-progress { width: 36px; }
@@ -339,12 +344,19 @@
     <div class="spec-row"><span>حداکثر سرعت</span><b id="specSpeed">۱۴۰ km/h</b></div>
     <div class="spec-row"><span>گیربکس</span><b>دستی ۵ سرعته</b></div>
     <div class="spec-row"><span>سکه‌ها</span><b id="specCoins">۰</b></div>
-    <div class="spec-row"><span>مسافت آخرین بازی</span><b id="lastRunDist">هنوز ثبت نشده</b></div>
   </div>
   <div class="g-bottom">
     <div class="g-hint">
       <span class="mouse"></span> برای چرخش دور ماشین <b>بکشید</b> · با <b>اسکرول</b> زوم کنید<br />
       نمای سه‌بعدی واقعی از همه‌ی جهات خودرو
+    </div>
+    <div class="run-history">
+      <details>
+        <summary>تاریخچهٔ رکوردها</summary>
+        <ol id="runHistoryList"></ol>
+        <p id="runHistoryEmpty">یک دور بازی را تمام کن تا نتیجه اینجا ثبت شود.</p>
+      </details>
+      <p id="lastRunSummary">هنوز رکوردی ثبت نشده</p>
     </div>
     <div class="g-actions">
       <button id="btnBack" class="btn btn-ghost">تغییر راننده</button>
@@ -452,6 +464,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=records-1"></script>
 </body>
 </html>

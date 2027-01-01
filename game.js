@@ -852,25 +852,34 @@ function goStart() {
   garageControls.autoRotate = true;
   garageControls.autoRotateSpeed = 0.55;
 }
-const lastRuns = new Map();
-const lastRunKey = () => `p206_last_run:${G.name.normalize('NFC')}`;
+const recordKey = 'p206_run_history';
+const recordLimit = 50;
+let runHistory = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(recordKey));
+  if (Array.isArray(saved)) runHistory = saved.filter(run => run &&
+    typeof run.name === 'string' && Number.isFinite(run.distance) && run.distance >= 0
+  ).slice(0, recordLimit);
+} catch { /* Keep an in-memory history if storage is unavailable. */ }
 
-function showLastRun() {
-  const key = lastRunKey();
-  let distance = lastRuns.get(key);
-  if (distance === undefined) {
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved !== null) distance = Number(saved);
-    } catch { /* Storage may be unavailable. */ }
-  }
-  $('lastRunDist').textContent = Number.isFinite(distance) && distance >= 0
-    ? `${faNum(distance.toFixed(1))} کیلومتر`
-    : 'هنوز ثبت نشده';
+function renderRunHistory() {
+  const [latest] = runHistory;
+  $('lastRunSummary').textContent = latest
+    ? `آخرین بازی: ${latest.name} · ${faNum(latest.distance.toFixed(1))} کیلومتر`
+    : 'هنوز رکوردی ثبت نشده';
+  const list = $('runHistoryList');
+  list.replaceChildren(...runHistory.map(run => {
+    const row = document.createElement('li');
+    const name = document.createElement('bdi');
+    name.textContent = run.name;
+    row.append(name, ` · ${faNum(run.distance.toFixed(1))} کیلومتر`);
+    return row;
+  }));
+  $('runHistoryEmpty').hidden = !!latest;
 }
 
 function goGarage() {
-  showLastRun();
+  renderRunHistory();
   hideModals();
   setState('garage');
   $('gName').textContent = G.name;
@@ -916,9 +925,9 @@ function gameOver() {
   if (G.state !== 'playing') return;
   setState('over');
   G.best = Math.max(G.best, G.dist);
-  const key = lastRunKey();
-  lastRuns.set(key, G.dist);
-  try { localStorage.setItem(key, String(G.dist)); } catch { /* Keep the in-memory record. */ }
+  runHistory.unshift({ name: G.name, distance: G.dist });
+  runHistory.length = Math.min(runHistory.length, recordLimit);
+  try { localStorage.setItem(recordKey, JSON.stringify(runHistory)); } catch { /* Keep the in-memory history. */ }
   $('oCoins').textContent = faNum(G.coins);
   $('oDist').textContent = faNum(G.dist.toFixed(1));
   $('oLevel').textContent = faNum(G.level);
