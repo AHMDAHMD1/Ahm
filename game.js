@@ -234,7 +234,13 @@ garageControls.enableDamping = true;
 garageControls.dampingFactor = 0.07;
 garageControls.enablePan = false;
 garageControls.minDistance = 2.7;
-garageControls.maxDistance = 9.5;
+garageControls.maxDistance = 22;
+
+function frameGarageCar() {
+  const distanceScale = Math.max(1, Math.min(2.25, 0.95 / garageCam.aspect));
+  garageControls.target.set(0, .72, 0);
+  garageCam.position.set(6.3 * distanceScale, .72 + 2.05 * distanceScale, (garageSelection ? -6.8 : 6.8) * distanceScale);
+}
 garageControls.minPolarAngle = 0.35;
 garageControls.maxPolarAngle = 1.53;
 garageControls.autoRotate = true;
@@ -330,8 +336,7 @@ async function switchGarageCar() {
   await new Promise(resolve => setTimeout(resolve, 180));
   if (G.state === 'garage') {
     garageSelection = 1 - garageSelection;
-    garageControls.target.set(0, .72, 0);
-    garageCam.position.set(4.8, 2.3, garageSelection ? -5.2 : 5.2);
+    frameGarageCar();
     showGarageSelection();
   }
   veil.classList.remove('active');
@@ -584,7 +589,7 @@ let nitroFlame;
 function garageProgress(value) {
   const meter = $('garageProgress');
   meter.value = Math.max(meter.value, Math.floor(value));
-  $('garagePercent').textContent = `${faNum(meter.value)}٪ / ۱۰۰٪`;
+  $('garagePercent').textContent = `${faNum(meter.value)}٪`;
 }
 function loadGarageAssets() {
   if (garageAssets) return garageAssets;
@@ -1053,8 +1058,7 @@ function goGarage() {
   setState('garage');
   $('gName').textContent = G.name;
   $('gAvatar').textContent = G.name.trim().charAt(0) || 'ر';
-  garageControls.target.set(0, 0.72, 0);
-  garageCam.position.set(4.8, 2.3, 5.2);
+  frameGarageCar();
   garageControls.autoRotate = true;
   garageControls.autoRotateSpeed = 0.9;
   updateHud();
@@ -1338,6 +1342,7 @@ window.addEventListener('resize', () => {
   const w = window.innerWidth, h = window.innerHeight;
   resizeRenderer();
   garageCam.aspect = w / h; garageCam.updateProjectionMatrix();
+  if (G.state === 'garage') frameGarageCar();
   roadCam.aspect = w / h; roadCam.updateProjectionMatrix();
 });
 

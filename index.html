@@ -123,12 +123,12 @@
   #garageProgress::-webkit-progress-value { background:linear-gradient(90deg,#b91233,#ff4951); border-radius:99px; }
   #garageProgress::-moz-progress-bar { background:linear-gradient(90deg,#b91233,#ff4951); border-radius:99px; }
   #garagePercent { display:block; margin-bottom:16px; color:#ff7882; font-weight:800; font-variant-numeric:tabular-nums; }
-  #nitroBtn { position:absolute; bottom:calc(22px + env(safe-area-inset-bottom)); left:calc(16px + env(safe-area-inset-left)); z-index:2; pointer-events:auto; touch-action:manipulation; display:grid; justify-items:center; gap:3px; padding:8px 12px; border:1px solid #68caff; border-radius:16px; background:#13294a; color:white; font:inherit; }
-  @media (hover: hover), (pointer: fine) { #nitroBtn { left:calc(126px + clamp(12px, 2.4vw, 30px)); } }
+  #nitroBtn { position:absolute; right:var(--gauge-edge); bottom:var(--gauge-bottom); width:var(--gauge-size); height:var(--gauge-size); z-index:2; pointer-events:auto; touch-action:manipulation; display:grid; place-content:center; justify-items:center; gap:2px; padding:0; border:2px solid #68caff; border-radius:50%; background:radial-gradient(circle at 40% 30%,#244d73,#0c192d 75%); color:white; font:inherit; }
+  :root { --gauge-size:118px; --gauge-edge:clamp(12px, 2.4vw, 30px); --gauge-bottom:clamp(12px, 2.2vw, 26px); }
   #nitroBtn[hidden] { display:none; }
   #nitroBtn:disabled { opacity:.72; }
   #nitroBtn:not(:disabled) { box-shadow:0 0 18px #38acff; cursor:pointer; }
-  #nitroBtn svg { width:24px; height:28px; fill:#62dcff; }
+  #nitroBtn svg { width:36px; height:36px; }
   #nitroBtn small { font-size:.72rem; }
   #garageUI .spec-row[hidden] { display: none; }
   .g-top {
@@ -217,8 +217,8 @@
 
   /* speedometer */
   .speedo {
-    position: absolute; left: clamp(12px, 2.4vw, 30px); bottom: clamp(12px, 2.2vw, 26px);
-    width: 118px; height: 118px;
+    position: absolute; left: var(--gauge-edge); bottom: var(--gauge-bottom);
+    width: var(--gauge-size); height: var(--gauge-size);
   }
   .speedo svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 24px rgba(0,0,0,.45)); }
   .speedo-readout {
@@ -273,7 +273,7 @@
 
   /* touch: tap screen halves */
   @media (hover: none) and (pointer: coarse) {
-    .speedo { width: 94px; height: 94px; left: 8px; bottom: 96px; }
+    :root { --gauge-size:94px; --gauge-edge:8px; --gauge-bottom:96px; }
     .speedo-readout .num { font-size: 23px; }
     .speedo-readout .unit { font-size: 8px; }
     .speedo-readout { padding-top: 5px; }
@@ -409,7 +409,7 @@
     </div>
   </div>
   <button id="nitroBtn" type="button" hidden disabled>
-    <svg viewBox="0 0 24 28" aria-hidden="true"><path d="M14 0 2 16h8L8 28l14-17h-9z"/></svg>
+    <svg viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(30 22 22)"><path d="M19 11V5h6v6M17 5h12" fill="none" stroke="#c2edff" stroke-width="2.5" stroke-linecap="round"/><rect x="14" y="10" width="16" height="30" rx="7" fill="#277fb7" stroke="#a6eaff" stroke-width="2"/><path d="m24 17-6 10h5l-1 7 7-11h-5z" fill="white"/></g></svg>
     <strong>نیترو</strong><small id="nitroStatus" dir="ltr">۰ / ۵۰</small>
   </button>
   <div class="toast-wrap" id="toastWrap"></div>
@@ -451,7 +451,7 @@
     <h2>جاده‌ی خانقشلاق</h2>
     <p id="loadingLabel" role="status">در حال آماده‌سازی گاراژ…</p>
     <progress id="garageProgress" max="100" value="0" aria-label="پیشرفت آماده‌سازی گاراژ"></progress>
-    <output id="garagePercent" dir="ltr">۰٪ / ۱۰۰٪</output>
+    <output id="garagePercent" dir="ltr">۰٪</output>
     <button id="loadingRetry" type="button" class="btn btn-primary" hidden>تلاش دوباره</button>
   </div>
 </div>
@@ -496,6 +496,6 @@
   }
 }
 </script>
-<script type="module" src="./game.js?v=nitro-1"></script>
+<script type="module" src="./game.js?v=nitro-2"></script>
 </body>
 </html>
