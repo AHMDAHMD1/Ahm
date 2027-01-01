@@ -852,7 +852,25 @@ function goStart() {
   garageControls.autoRotate = true;
   garageControls.autoRotateSpeed = 0.55;
 }
+const lastRuns = new Map();
+const lastRunKey = () => `p206_last_run:${G.name.normalize('NFC')}`;
+
+function showLastRun() {
+  const key = lastRunKey();
+  let distance = lastRuns.get(key);
+  if (distance === undefined) {
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved !== null) distance = Number(saved);
+    } catch { /* Storage may be unavailable. */ }
+  }
+  $('lastRunDist').textContent = Number.isFinite(distance) && distance >= 0
+    ? `${faNum(distance.toFixed(1))} کیلومتر`
+    : 'هنوز ثبت نشده';
+}
+
 function goGarage() {
+  showLastRun();
   hideModals();
   setState('garage');
   $('gName').textContent = G.name;
@@ -898,6 +916,9 @@ function gameOver() {
   if (G.state !== 'playing') return;
   setState('over');
   G.best = Math.max(G.best, G.dist);
+  const key = lastRunKey();
+  lastRuns.set(key, G.dist);
+  try { localStorage.setItem(key, String(G.dist)); } catch { /* Keep the in-memory record. */ }
   $('oCoins').textContent = faNum(G.coins);
   $('oDist').textContent = faNum(G.dist.toFixed(1));
   $('oLevel').textContent = faNum(G.level);
