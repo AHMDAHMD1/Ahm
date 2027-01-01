@@ -1296,9 +1296,9 @@ function updateGame(dt) {
 
   // ---- camera ----
   let px, py, pz, lx, ly, lz;
-  if (G.camMode === 0) { px = G.x * 0.55; py = 4.15; pz = 10.6; lx = G.x * 0.85; ly = 0.35; lz = -13; }
+  if (G.camMode === 0) { px = G.x * 0.55; py = 4.15; pz = 9.8; lx = G.x * 0.85; ly = 0.35; lz = -13; }
   else if (G.camMode === 1) { px = G.x; py = 1.3; pz = 0.05; lx = G.x; ly = 1.22; lz = -30; }
-  else { px = G.x * 0.7; py = 5.8; pz = 13.4; lx = G.x; ly = 0.2; lz = -20; }
+  else { px = G.x * 0.7; py = 5.8; pz = 12.6; lx = G.x; ly = 0.2; lz = -20; }
 
   const kc = 1 - Math.exp(-7 * dt);
   camPos.lerp(tmpV.set(px, py, pz), kc);
